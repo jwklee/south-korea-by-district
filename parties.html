@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Party groups, South Korea by District</title>
+<meta name="description" content="Every party and presidential candidate in 17 South Korean elections, 2002 to 2026, and the group in which we count them.">
+<meta name="author" content="이재욱 (Jaewook LEE)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%233ba6f1'/%3E%3Cpath d='M3 11l3-4 3 2 4-5' fill='none' stroke='%230c0a09' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="doc">
+<header class="top">
+  <p class="brand"><a class="back" href="index.html"><span class="hl">South Korea</span> by District</a></p>
+  <a class="pill back" href="index.html">Back to the map</a>
+</header>
+
+<main>
+  <h1>Party groups</h1>
+  <p>On the map and in the charts, we add up the votes for parties in five groups. This page lists every party in the 17 elections from 2002 to 2026, and every candidate for president, with the group in which we count them. We made the groups ourselves, and other people may sort some parties differently.</p>
+
+  <h2>The five groups</h2>
+  <dl class="groups">
+    <dt><i data-g="cons"></i>Conservative</dt>
+    <dd>The People Power Party (국민의힘), the parties that it grew out of, such as the Grand National Party (한나라당) and the Saenuri Party (새누리당), and smaller conservative parties.</dd>
+    <dt><i data-g="lib"></i>Liberal</dt>
+    <dd>The Democratic Party of Korea (더불어민주당), the parties that it grew out of, such as the Uri Party (열린우리당) and the Democratic United Party (민주통합당), and smaller parties close to it, such as the Rebuilding Korea Party (조국혁신당).</dd>
+    <dt><i data-g="prog"></i>Labor-left</dt>
+    <dd>Parties to the left of the liberal parties, such as the Democratic Labor Party (민주노동당), the Justice Party (정의당) and the Jinbo Party (진보당).</dd>
+    <dt><i data-g="third"></i>Third parties</dt>
+    <dd>Parties outside the conservative and liberal groups but not on the left, such as the People's Party (국민의당) and the Reform Party (개혁신당).</dd>
+    <dt><i data-g="other"></i>Other</dt>
+    <dd>All other parties and candidates. Most of them are small, and we found no source that places them in one of the four groups above.</dd>
+  </dl>
+
+  <h2>How we sorted the parties</h2>
+  <ul>
+    <li><b>Separate lists of the two largest parties.</b> In 2020 and 2024, the two largest parties each had a separate list for the party vote (위성정당). We count the votes for such a list in the group of the large party, even when candidates of other parties were on it. In these two years, the labor-left share therefore covers only the labor-left parties that ran with a list of their own.</li>
+    <li><b>Parties with the same name.</b> Some names belonged to different parties in different years. In 2016, for example, the Democratic Party (민주당) was a small party, and the Democratic Party of Korea (더불어민주당) was a different one. We decided for each election separately, so a name can appear in two groups.</li>
+    <li><b>Small parties on the left.</b> We follow Yoo (2025: 76–77), who names the Socialist Party (사회당), the Labor Party (노동당), the Minjung Party (민중당) and the Green Party Korea (녹색당) among the parties that are usually counted as progressive.</li>
+    <li><b>Small parties that lean to one side.</b> Some small parties in the last group are close to a larger one. Politicians who had left a large party founded several of them, and three are parties of the Christian right. We still count them as other parties.</li>
+    <li><b>Candidates without a party.</b> We count 이회창 (Lee Hoi-chang) in 2007 as conservative, and two labor candidates in 2012, 김순자 (Kim Soon-ja) and 김소연 (Kim So-yeon), as labor-left. The others are in the last group.</li>
+  </ul>
+
+  <h2 id="list">The parties in each group</h2>
+  <div class="controls">
+    <div class="field grow">
+      <label for="e">Election</label>
+      <select id="e"></select>
+    </div>
+    <div class="field grow">
+      <label for="find">Party or candidate</label>
+      <input id="find" type="search" placeholder="Search: 국민의당 or People's Party" autocomplete="off" spellcheck="false">
+    </div>
+  </div>
+  <p id="count" class="hint" role="status"></p>
+  <div id="groups"></div>
+
+  <h2>Votes, names and source</h2>
+  <p>The numbers are percent of the valid votes in the whole country. In elections for the National Assembly, they are the votes for party lists, and in local elections, the votes for party lists for the provincial councils. In presidential elections, they are the votes for the candidates. We computed them from the results of the National Election Commission.</p>
+  <p>For most of the small parties, we use the English names on <a href="https://en.wikipedia.org/wiki/List_of_political_parties_in_South_Korea" rel="noopener">Wikipedia</a>. Where we found no name there, or one that does not fit the Korean name, we translated the name ourselves.</p>
+  <p>유형근 (Yoo Hyung-Geun). 2025. “The Class Basis of Support for Progressive Parties in South Korea, 2003~2023.” <i>Korean Journal of Sociology</i> (한국사회학) 59(2): 63–109. <a href="https://doi.org/10.21562/kjs.2025.05.59.2.63" rel="noopener">doi:10.21562/kjs.2025.05.59.2.63</a></p>
+</main>
+
+<footer class="by"><a href="https://jwklee.github.io" rel="noopener">이재욱 (Jaewook LEE) · jwklee.github.io</a></footer>
+
+<noscript><p class="noscript">This page needs JavaScript to show the list of parties.</p></noscript>
+<script src="data/parties.js"></script>
+<script src="js/parties.js"></script>
+</body>
+</html>
