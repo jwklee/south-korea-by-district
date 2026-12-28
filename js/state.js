@@ -2,7 +2,7 @@
    All scripts are plain scripts that share the object `App`, so the page also opens from disk. */
 (function () {
   "use strict";
-  const P = window.PANEL;
+  const P = window.PANEL, T = window.TEXT;                      /* the numbers, and the words of the page: text_en.js or text_ko.js */
   const App = window.App = {};
 
   /* ---------- lookups ---------- */
@@ -15,14 +15,14 @@
   App.sources = P.sources;
   App.BLOCS = ["pct_cons", "pct_lib", "pct_prog", "pct_third", "pct_other"];
   App.OCCS = ["p_office", "p_serv", "p_sales", "p_prod", "p_elem", "p_farm"];
-  App.TYPES = { na_pr: "National Assembly", pres: "President", local_pr: "Local" };
-  App.FLAGS = { 1: "imprecise estimate", 2: "covers only part of the district", 3: "includes votes that we divided between districts", 4: "covers several former districts" };
+  App.TYPES = T.types;
+  App.FLAGS = T.flags;
 
   /* two more maps, which color a district by the group that came first there. They have no numbers of their own:
      we find the first group in the numbers of the measures in `of`. */
   const first = (id, theme, label, of) => { App.M[id] = { id, theme, label, of, lead: true, map: true, suffix: "%", dec: 1, t: App.M[of[0]].t, agency: App.M[of[0]].agency, family: App.M[of[0]].family }; };
-  first("first_vote", "Votes", "Party group with the most votes", App.BLOCS);
-  first("first_occ", "Occupations of residents", "Most common occupation group", App.OCCS);
+  first("first_vote", App.M.pct_cons.theme, T.firstVote, App.BLOCS);
+  first("first_occ", App.M.p_prod.theme, T.firstOcc, App.OCCS);
   App.isLead = m => !!App.M[m].lead;
 
   App.value = (m, u, i) => { const a = P.values[m] && P.values[m][u]; return a && a[i] != null ? a[i] : null; };
@@ -32,9 +32,9 @@
     const a = App.M[m].of.map(g => ({ m: g, v: App.value(g, u, i) })).filter(g => g.v != null).sort((x, y) => y.v - x.v);
     return a.length ? { m: a[0].m, v: a[0].v, next: a[1].m, w: a[1].v, by: a[0].v - a[1].v } : null;
   };
-  App.ahead = (f, bare) => f.by < .05 ? (bare ? "under 0.1" : "less than 0.1 points") : App.num(f.by, 1) + (bare ? "" : " points");
-  App.group = g => App.M[g].label.replace(/^Votes for ./, c => c.slice(-1).toUpperCase());      /* "Conservative parties", "Service workers" */
-  App.groupIn = g => { const s = App.group(g); return s[0].toLowerCase() + s.slice(1); };
+  App.ahead = (f, bare) => T.ahead(f.by < .05 ? null : App.num(f.by, 1), bare);
+  App.group = g => T.group(App.M[g].label);                    /* "Conservative parties", "Service workers" */
+  App.groupIn = g => T.inside(App.group(g));
   App.flag = (m, u, i) => { const f = P.flags[m] && P.flags[m][u]; return f ? +f[i] : 0; };
   App.lastIndex = (m, u, among) => {
     const a = App.series(m, u); if (!a) return -1;
@@ -59,7 +59,7 @@
   /* ---------- the change between two periods ---------- */
   /* the periods before i that we can compare with it: elections of the same kind, and April with April */
   App.before = (m, i) => {
-    const t = App.M[m].t, month = j => (/^(April|October)/.exec(t.l[j]) || [""])[0];
+    const t = App.M[m].t, month = j => (/H[12]$/.exec(t.k[j]) || [""])[0];
     return t.k.map((_, j) => j).filter(j => j < i && (!t.type || t.type[j] === t.type[i]) && month(j) === month(i));
   };
   App.change = (m, u, a, b) => { const x = App.value(m, u, a), y = App.value(m, u, b); return x == null || y == null ? null : Math.round((y - x) * 1000) / 1000; };
@@ -73,7 +73,7 @@
   const STEPS = [[.1, .5, 1], [.2, 1, 2], [.5, 1.5, 3], [.5, 2, 5], [.2, .8, 1.5], [.1, 1, 1.5]];
   App.steps = (m, a, b) => {
     const d = App.districts.map(u => App.change(m, u.id, a, b)).filter(x => x != null).map(Math.abs);
-    const all = [-3, -2, -1, 0, 1].flatMap(p => STEPS.map(s => s.map(x => +(x * 10 ** p).toPrecision(3)))).filter(s => s[0] >= .5 * 10 ** -App.M[m].dec);
+    const all = [-3, -2, -1, 0, 1].flatMap(p => STEPS.map(s => s.map(x => +(x * 10 ** p * (App.M[m].times || 1)).toPrecision(3)))).filter(s => s[0] >= .5 * 10 ** -App.M[m].dec);
     const even = s => {
       const n = [0, 0, 0, 0]; d.forEach(x => n[s.filter(y => x >= y).length]++);
       return n.reduce((h, k) => h - (k ? k / d.length * Math.log(k / d.length) : 0), 0);                       /* highest when a quarter of the districts has each color */
@@ -89,27 +89,24 @@
     return /^\u2212[0.,]*$/.test(s) ? s.slice(1) : s;
   };
   App.fmt = (m, v) => {
-    if (v == null) return "no number";
+    if (v == null) return T.noNumber;
     const q = App.M[m], n = App.num(v, q.dec);
-    return q.suffix === "%" ? n + "%" : q.suffix ? n + " " + q.suffix : n;
+    return q.suffix === "%" ? n + "%" : q.suffix ? n + T.gap + q.suffix : n;
   };
-  App.unit = m => App.M[m].suffix === "%" ? "points" : App.M[m].suffix;                         /* the unit of a difference */
+  App.unit = m => App.M[m].suffix === "%" ? T.points : App.M[m].suffix;                         /* the unit of a difference */
   App.fmtChange = (m, d, bare) => {
-    if (d == null) return "no number";
+    if (d == null) return T.noNumber;
     const n = App.num(d, App.M[m].dec), u = App.unit(m);
-    return (/^[0.]*$/.test(n) || d < 0 ? "" : "+") + n + (bare || !u ? "" : " " + u);
+    return (/^[0.]*$/.test(n) || d < 0 ? "" : "+") + n + (bare || !u ? "" : T.gap + u);
   };
-  App.ordinal = n => {
-    const r = n % 100, s = r > 10 && r < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th";
-    return n + s;
-  };
-  /* The rule for the two languages: a place or a person has the Korean name first and the English one in brackets,
-     거제시 (Geoje-si). Everything else is in English, with the Korean term in brackets where it helps: city (시). */
-  App.name = u => u === "median" ? "Middle district" : u === "00" ? "Whole country" : App.U[u].ko + " (" + App.U[u].en + ")";
-  App.inText = u => u === "00" ? "the whole country" : App.name(u);
+  /* The rule for names on the English pages: a place or a person has the Korean name first and the English one in brackets,
+     거제시 (Geoje-si). Everything else is in English, with the Korean term in brackets where it helps: city (시).
+     The Korean pages have only the Korean name. */
+  App.name = u => u === "median" ? T.median : u === "00" ? T.nation : T.place(App.U[u]);
+  App.inText = u => u === "00" ? T.nationIn : App.name(u);
   /* with its province where several districts share a name: 동구 (Dong-gu), 울산광역시 (Ulsan) */
   const often = {}; App.districts.forEach(d => { often[d.ko] = (often[d.ko] || 0) + 1; });
-  App.long = u => App.name(u) + (App.U[u] && App.U[u].level === "sigungu" && often[App.U[u].ko] > 1 ? ", " + App.name(App.U[u].p) : "");
+  App.long = u => App.U[u] && App.U[u].level === "sigungu" && often[App.U[u].ko] > 1 ? T.withProvince(App.name(u), App.name(App.U[u].p)) : App.name(u);
   /* in a comparison: with the province when the two places have the same name */
   App.called = u => S.v && App.U[u] && App.U[S.u].ko === App.U[S.v].ko ? App.long(u) : App.name(u);
   App.where = u => { const p = App.U[u].p; return p && p !== "00" ? App.name(p) : ""; };
@@ -121,7 +118,7 @@
   };
   App.isCount = m => { const q = App.M[m]; return q.dec === 0 && !q.suffix && m !== "apt_index"; };
   App.compare = (m, i) => {
-    if (S.v) { const v = App.value(m, S.v, i); return { name: App.called(S.v), text: v == null ? "no number" : App.num(v, App.M[m].dec) + (App.M[m].suffix === "%" ? "%" : "") }; }
+    if (S.v) { const v = App.value(m, S.v, i); return { name: App.called(S.v), text: v == null ? T.noNumber : App.num(v, App.M[m].dec) + (App.M[m].suffix === "%" ? "%" : "") }; }
     if (App.isCount(m)) return null;
     const q = App.M[m], nation = App.value(m, "00", i), v = nation != null ? nation : middle(m, i);
     return v == null ? null : { name: App.name(nation != null ? "00" : "median"), text: App.num(v, q.dec) + (q.suffix === "%" ? "%" : "") };
@@ -238,8 +235,11 @@
     if (S.from != null) o.push("from=" + App.M[S.mm].t.k[S.from]);
     return "#" + o.concat("y=" + App.M[S.mm].t.k[S.i]).join("&");
   }
+  /* the button for the other language opens the same view there */
+  const lang = document.getElementById("lang"), other = lang.getAttribute("href").replace(/index\.html$/, m => /^http/.test(location.protocol) ? "" : m);
+  const follows = h => { lang.href = other + h; };
   function save(push) {
-    const h = hash(); if (h === location.hash) return;
+    const h = hash(); follows(h); if (h === location.hash) return;
     try { history[push ? "pushState" : "replaceState"](null, "", h); } catch (e) { /* some browsers forbid this for files on disk */ }
   }
   function load() {
@@ -254,6 +254,7 @@
     const f = App.M[S.mm].t.k.indexOf(q.get("from")); S.from = f >= 0 && !App.isLead(S.mm) && App.before(S.mm, S.i).includes(f) ? f : null;
     follow();
     S.theme = App.M[S.m].theme;
+    follows(location.hash);
   }
   load();
   const reload = () => { load(); emit("all"); };
@@ -274,36 +275,34 @@
   App.$ = id => document.getElementById(id);
 
   /* ---------- how we name a period ---------- */
-  const KIND = { na_pr: "National Assembly", pres: "presidential", local_pr: "local" };
-  App.when = (m, i) => App.isVote(m) ? "the " + KIND[App.M[m].t.type[i]] + " election of " + App.M[m].t.k[i].slice(-4) : App.M[m].t.l[i];
-  App.short = (m, i) => App.isVote(m) ? App.M[m].t.k[i].slice(-4) : App.M[m].t.l[i];
-  App.kind = (m, i) => KIND[App.M[m].t.type[i]] + " elections";
+  App.when = (m, i) => App.isVote(m) ? T.when(App.M[m].t.type[i], App.M[m].t.k[i].slice(-4)) : App.M[m].t.l[i];
+  App.short = (m, i) => App.isVote(m) ? T.year(App.M[m].t.k[i].slice(-4)) : App.M[m].t.l[i];
 
   /* ---------- downloads: a table with one row per number, which Excel, R and other programs can open ---------- */
   App.csv = rows => {
-    const cols = Object.keys(rows[0]), q = v => v == null ? "" : /[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
-    return "\ufeff" + [cols.join(",")].concat(rows.map(r => cols.map(c => q(r[c])).join(","))).join("\r\n") + "\r\n";
+    const names = T.columns, cols = Object.keys(rows[0]).filter(c => names[c] !== null), q = v => v == null ? "" : /[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+    return "\ufeff" + [cols.map(c => names[c] || c).join(",")].concat(rows.map(r => cols.map(c => q(r[c])).join(","))).join("\r\n") + "\r\n";
   };
   App.place = u => {
-    if (u === "median") return { place_code: "", place_korean: "", place_english: "Middle district", province_korean: "", province_english: "" };
+    if (u === "median") return { place_code: "", place_korean: T.medianKorean, place_english: "Middle district", province_korean: "", province_english: "" };
     const p = App.U[u], v = p.p && p.p !== "00" ? App.U[p.p] : null;
     return { place_code: u, place_korean: u === "00" ? "전국" : p.ko, place_english: u === "00" ? "Whole country" : p.en, province_korean: v ? v.ko : "", province_english: v ? v.en : "" };
   };
   App.source = m => App.M[m].agency.replace(/ \(.*\)/, "") + (App.M[m].family === "Elections" ? "" : ", KOSIS");
-  App.number = (m, u, i) => ({ ...App.place(u), measure: App.M[m].label, period: App.M[m].t.l[i], value: App.value(m, u, i), unit: App.M[m].suffix, note: App.FLAGS[App.flag(m, u, i)] || "", source: App.source(m) });
-  App.changeRow = (m, u, a, b) => ({ ...App.place(u), measure: App.M[m].label, from_period: App.M[m].t.l[a], to_period: App.M[m].t.l[b], from_value: App.value(m, u, a), to_value: App.value(m, u, b),
+  App.number = (m, u, i) => ({ ...App.place(u), measure: App.M[m].label, period: T.inTable(App.M[m].t.l[i]), value: App.value(m, u, i), unit: App.M[m].suffix, note: App.FLAGS[App.flag(m, u, i)] || "", source: App.source(m) });
+  App.changeRow = (m, u, a, b) => ({ ...App.place(u), measure: App.M[m].label, from_period: T.inTable(App.M[m].t.l[a]), to_period: T.inTable(App.M[m].t.l[b]), from_value: App.value(m, u, a), to_value: App.value(m, u, b),
     change: App.change(m, u, a, b), unit_of_values: App.M[m].suffix, unit_of_change: App.unit(m),
     note: [a, b].map(i => App.flag(m, u, i) ? App.M[m].t.l[i] + ": " + App.FLAGS[App.flag(m, u, i)] + "." : "").concat(App.cuts(m, a, b)).filter(Boolean).join(" "), source: App.source(m) });
   App.firstRow = (m, u, i) => {
     const f = App.first(m, u, i) || {}, g = x => x ? App.group(x) : "";
-    return { ...App.place(u), measure: App.M[m].label, period: App.M[m].t.l[i], first_group: g(f.m), first_value: f.v, second_group: g(f.next), second_value: f.w, points_ahead: f.m ? Math.round(f.by * 100) / 100 : null,
+    return { ...App.place(u), measure: App.M[m].label, period: T.inTable(App.M[m].t.l[i]), first_group: g(f.m), first_value: f.v, second_group: g(f.next), second_value: f.w, points_ahead: f.m ? Math.round(f.by * 100) / 100 : null,
       unit: App.M[m].suffix, note: f.m && App.FLAGS[App.flag(f.m, u, i)] || "", source: App.source(m) };
   };
   App.save = (name, rows) => {
     const a = App.el("a", { href: URL.createObjectURL(new Blob([App.csv(rows)], { type: "text/csv;charset=utf-8" })), download: "south-korea-by-district_" + name + ".csv" });
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   };
-  App.download = go => App.el("button", { type: "button", class: "link csv", onclick: go }, "Download these numbers (CSV)");
+  App.download = go => App.el("button", { type: "button", class: "link csv", onclick: go }, T.download);
 
   App.key = (color, dash) => App.el("svg", { viewBox: "0 0 20 8", "aria-hidden": "true" },
     App.el("line", { x1: 1, x2: 19, y1: 4, y2: 4, stroke: color, "stroke-width": 2.5, "stroke-dasharray": dash, "stroke-linecap": dash ? null : "round" }));

@@ -1,0 +1,150 @@
+/* The words and sentences that the program writes on the Korean pages (the folder ko/). text_en.js has the same entries in English,
+   so a change here needs the same change there. The text of "About" and of the buttons is in ko/index.html and ko/parties.html,
+   and the texts about the measures come from build/korean.csv.
+   Names of places end in different sounds, so we avoid particles such as 은/는 and 이/가 after a name.
+   The sentences have no 저희, 우리 or 내가: they say what was done, as Korean statistics sites do. */
+(function () {
+  "use strict";
+  const TYPES = { na_pr: "국회의원선거", pres: "대통령선거", local_pr: "지방선거" };
+  const FIVE = " 정당은 자체 기준에 따라 다섯 계열로 분류했습니다.";
+
+  const T = window.TEXT = {
+    lang: "ko",
+    brackets: false,                                            /* only the Korean names */
+
+    /* ---------- numbers, places and periods ---------- */
+    noNumber: "자료 없음",
+    gap: "",                                                    /* between a number and its unit: 4,434만원 */
+    points: "%p",
+    place: p => p.ko,
+    withProvince: (name, province) => province + " " + name,
+    nation: "전국", nationIn: "전국",
+    median: "시군구 중앙값", medianKorean: "시군구 중앙값",
+    province: "시도", provinceOf: n => "시도(시군구 " + n + "곳)", both: "시도이자 시군구",
+    types: TYPES,
+    year: y => y + "년",
+    election: (type, year) => year + " " + type,
+    when: (type, year) => year + "년 " + TYPES[type],
+    elections: type => TYPES[type],
+    at: when => when,
+    since: (change, when) => when + " 대비 " + change,
+    span: (a, b) => a.replace(/년$/, "") + "~" + b,             /* "2004~2024년" */
+    fromTo: (a, b) => a + " → " + b,
+    rowName: l => l.replace(/^(\d{4}년) \S+선거$/, "$1"),        /* the tabs name the kind of election */
+    big: (v, step, max, suffix) => max >= 1e4 && suffix !== "만원" ? App.num(v / 1e4, App.places(step / 1e4)) + (v ? "만" : "") : null,      /* large numbers on the axis of a chart */
+    rank: (r, n, count) => n + "개 시군구 중 " + r + "위(" + (count ? "많은" : "높은") + " 순)",
+    flags: { 1: "오차가 큰 추정치", 2: "현재 시군구의 일부 지역만 포함", 3: "선거구 단위 투표수를 시군구별로 배분한 값 포함", 4: "통합 전 여러 시군구를 합한 값" },
+
+    /* ---------- the group that came first ---------- */
+    firstVote: "득표 1위 정당 계열", firstOcc: "취업자가 가장 많은 직업군",
+    group: label => label.replace(/ 득표율$/, ""),
+    inside: s => s,
+    shortGroup: tile => tile,
+    ahead: (n, bare) => (n == null ? (bare ? "0.1" : "0.1%p") + " 미만" : n + (bare ? "" : "%p")),
+    then: (group, v) => "2위 " + group + " " + v,
+    firstSay: (v, when, ahead, next) => `${when} ${v}, 2위 ${next}과의 격차 ${ahead}`,                  /* the names of all groups end in a consonant, so 과 fits */
+    firstHead: "1위를 한 시군구 수",
+    firstDesc: vote => vote ? "득표율이 가장 높은 정당 계열입니다." + FIVE : "여섯 직업군 중 취업자가 가장 많은 직업군입니다. 취업자의 거주지 기준입니다.",
+    firstNote: vote => `작은 글씨는 2위와의 격차(%p)입니다. ${vote ? "선거" : "연도"}를 클릭하면 지도에 표시됩니다.`,
+    firstLegend: vote => "숫자는 1위를 한 시군구 수입니다." + (vote ? " 2위와의 격차가 10%p 이상이면 더 진한 색, 30%p 이상이면 가장 진한 색으로 표시됩니다." : ""),
+
+    /* ---------- the map, the list and the search ---------- */
+    mapTitle: (label, when) => label + ", " + when,
+    changeTitle: (label, elections, span) => `${label}, ${span} ${elections ? elections + " " : ""}변화`,
+    mapSub: o => [o.change ? `증가 ${o.up}곳, 감소 ${o.down}곳.` : "",
+      o.none ? (o.change ? `229개 시군구 중 ${o.n}곳만 두 시점의 자료가 모두 있습니다.` : `229개 시군구 중 ${o.n}곳의 자료가 있습니다.`) : "",
+      o.bad ? `${o.bad}곳은 오차가 큰 추정치입니다.` : ""].filter(Boolean).join(" "),
+    ways: ["감소", "비슷함", "증가"],
+    oneElection: "선거별", oneYear: "연도별",
+    heads: { rank: "순위", district: "시군구", province: "시도", first: "1위", votes: "득표율", share: "비율", ahead: "2위와의 격차(%p)", changePoints: "변화(%p)", change: "변화" },
+    imprecise: " (오차 큼)", impreciseAfter: ", 오차 큼",
+    notFound: "검색 결과가 없습니다",
+
+    /* ---------- the panel ---------- */
+    hint: "지도에서 시군구를 선택하거나 이름으로 검색하면 해당 지역의 통계를 볼 수 있습니다.",
+    whereIs: "상위 지역",
+    compare: "다른 지역과 비교", compareWith: "비교할 지역", comparedWith: "비교 대상", comparePlaces: "비교할 지역 목록",
+    comparePlaceholder: "검색: 울산 동구", cancel: "취소", change: "변경", remove: "비교 해제",
+    asChart: "차트로 보기", asTable: "표로 보기",
+    kindOfElection: "선거 종류", censusYear: "조사 연도", themes: "주제",
+    download: "데이터 다운로드(CSV)",
+    source: x => `출처: ${x}. `,
+    partyLink: "계열별 정당 목록 보기",
+    /* the titles of the cards: what stands before and after the name of the place */
+    votesIn: ["", " 정당 계열별 득표율"], occIn: ["", " 직업별 취업자 비율"], allFor: ["", " 전체 지표"],
+    hollow: "속이 빈 점(표 보기에서는 *)은 오차가 큰 추정치입니다(상대표준오차 25% 이상).",
+    divided: "일부 투표는 둘 이상의 시군구에 걸친 선거구 단위로만 집계되었습니다. 이 투표수는 각 시군구의 읍면동에서 집계된 투표수에 비례해 배분했습니다(표 보기에서는 *로 표시).",
+    partialProvince: "2012년 7월 세종특별자치시가 출범하면서 공주시, 청주시, 세종시 사이의 행정구역이 조정되었습니다. 그 이전의 수치는 현재 시도의 구역과 일치하지 않습니다.",
+    partialDistrict: "2012년 7월 세종특별자치시가 출범하면서 공주시, 청주시, 세종시 사이의 행정구역이 조정되었습니다. 그 이전의 수치는 현재 시군구의 일부 지역만 포함합니다.",
+    lack: { sigungu: "이 시군구의 자료가 없습니다.", province: "이 지표는 시도별 자료가 없습니다.", nation: "이 지표는 전국 자료가 없습니다." },
+    inPoints: "비율의 변화는 퍼센트포인트(%p)로 표시합니다. 예를 들어 20%에서 25%로 바뀌면 5%p 증가입니다.",
+    middle: cities => "전국 수치가 없어 시군구 중앙값을 함께 표시합니다. 중앙값은 시군구를 값의 순서대로 나열했을 때 가운데에 있는 값입니다." + (cities ? " 2020년까지는 9개 도의 시·군만으로 계산한 중앙값입니다." : ""),
+    middleApt: "점선은 95개 시군구의 중앙값입니다.",
+    mapStill: (label, counts) => `지도에는 ‘${label}’ 지표가 계속 표시됩니다. ${counts ? "인구나 종사자 수 같은 절대 수치를 지도에 표시하면 규모가 큰 시군구만 두드러지기 때문입니다" : "이 지수로는 시군구 간 가격 수준을 비교할 수 없기 때문입니다"}.`,
+    counted: where => /지$/.test(where) ? where + " 기준 통계입니다." : null,
+    chartLabel: (label, a, b, place, second) => `${label}, ${a}~${b}, ${place}${second ? ", " + second : ""}. 화살표 키로 시점을 이동할 수 있으며, 표로도 볼 수 있습니다.`,
+    votesTitle: "정당 계열별 득표율",
+    votesText: { na_pr: "유효투표 대비 득표율(%)입니다. 국회의원선거는 비례대표 선거의 정당 득표율입니다." + FIVE,
+      pres: "유효투표 대비 득표율(%)입니다. 대통령선거는 후보의 득표율을 정당 계열별로 합산했습니다." + FIVE,
+      local_pr: "유효투표 대비 득표율(%)입니다. 지방선거는 광역의회 비례대표 선거의 정당 득표율입니다." + FIVE },
+    votesLabel: (place, type) => `${place} 정당 계열별 득표율, ${type}. 화살표 키로 선거를 이동할 수 있으며, 표로도 볼 수 있습니다.`,
+    votesOnMap: "시군구별 득표 1위 정당 계열을 지도에서 보기",
+    occOnMap: "시군구별로 취업자가 가장 많은 직업군을 지도에서 보기",
+    occText: (table, rest, later) => "거주지 기준 취업자 중 비율(%)입니다. " + (table ? "그 밖의 직업은 제외했으며, 대부분 군인으로 추정됩니다."
+      : `그 밖의 직업(${rest}%)은 제외했으며, 대부분 군인으로 추정됩니다. 직업군을 클릭하면 변화 추이와 시군구별 ${later ? "증감 " : ""}지도를 볼 수 있습니다.`),
+    upIn: n => "229개 시군구 중 " + n + "곳 증가",
+    browseHint: (nation, second) => (nation ? "지표별 최신 수치입니다." : `지표별 최신 수치를 ${second ? second + " 수치와" : "전국 수치 또는 시군구 중앙값과"} 함께 표시합니다.`) + " 지표를 클릭하면 변화 추이를 볼 수 있습니다.",
+
+    /* ---------- "About": the source tables and the citation ---------- */
+    table: s => [s.ko, [s.survey, s.periods && often(s.periods), s.got && s.got + " 다운로드"].filter(Boolean).map(x => ". " + x).join("") + "."],
+    cited: (url, date) => ` ${url} (${date.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" })} 접속).`,
+
+    /* ---------- the page of the party groups ---------- */
+    parties: {
+      groups: { cons: "보수정당", lib: "민주당계 정당", prog: "진보정당", third: "제3정당", other: "기타 정당" },
+      person: w => w[0],
+      withdrew: "사퇴", tiny: "0.01% 미만",
+      all: "17개 선거 전체, 2002~2026년",
+      party: "정당", candidate: "후보", votes: "득표율", votesNation: "전국 득표율",
+      sum: (n, people, share) => (people ? "후보 " + n + "명" : "정당 " + n + "개") + ", 득표율 " + share,
+      nobody: "이 선거에는 해당 계열의 정당이 없습니다.",
+      notFound: one => (one ? "이 선거에는 " : "") + "해당하는 정당이나 후보가 없습니다.",
+      hint: one => "계열을 클릭하면 목록을 펼치거나 접을 수 있습니다." + (one ? "" : " 득표율이 높은 순서로 표시됩니다.")
+    },
+
+    /* ---------- the downloaded tables: a year as a plain number, and the names of the columns; null leaves a column out ---------- */
+    inTable: l => l.replace(/^(\d{4})년$/, "$1"),
+    columns: { place_code: "지역코드", place_korean: "지역", place_english: null, province_korean: "시도", province_english: null,
+      measure: "지표", period: "시점", value: "값", unit: "단위", note: "비고", source: "출처",
+      from_period: "시작 시점", to_period: "끝 시점", from_value: "시작 값", to_value: "끝 값", change: "변화", unit_of_values: "값의 단위", unit_of_change: "변화의 단위",
+      first_group: "1위", first_value: "1위 값", second_group: "2위", second_value: "2위 값", points_ahead: "격차(%p)" }
+  };
+
+  /* ---------- put the Korean texts of data/korean.js in place of the English ones in the data ---------- */
+  const ko = s => window.KOREAN[s] || s;
+  /* "twice a year, 2013–2026" */
+  const OFTEN = { monthly: "월간", quarterly: "분기", "twice a year": "반기", yearly: "연간" };
+  function often(x) { return x.split("; ").map(p => p.replace(/^(\D+), /, (_, k) => OFTEN[k] + " ").replace("–", "~") + "년").join(", "); }
+  /* "April 2013", "2006 Q1", "President 2002", "2005" */
+  const KIND = { "National Assembly": "na_pr", President: "pres", Local: "local_pr" };
+  const period = l => {
+    const m = /^(?:(\D+) )?(\d{4})(?: Q(\d))?$/.exec(l);
+    return m[3] ? `${m[2]}년 ${m[3]}분기` : !m[1] ? m[2] + "년" : KIND[m[1]] ? T.when(KIND[m[1]], m[2]) : `${m[2]}년 ${m[1] === "April" ? 4 : 10}월`;
+  };
+  const P = window.PANEL, Q = window.PARTIES;
+  if (P) {
+    P.measures.forEach(m => {
+      ["theme", "label", "tile", "desc", "note", "where", "agency"].forEach(k => { m[k] = m[k] && ko(m[k]); });
+      (m.cuts || []).forEach(c => { c.text = ko(c.text); });
+      m.t.l = m.t.l.map(period);
+      /* Korean readers count pay in 만원 (10,000 won), not in million won */
+      if (m.suffix === "million won") {
+        Object.assign(m, { suffix: "만원", dec: 0, times: 100, breaks: m.breaks.map(b => b * 100) });
+        const v = P.values[m.id]; for (const u in v) v[u] = v[u].map(x => x == null ? null : Math.round(x * 1000) / 10);
+      }
+    });
+    P.places.forEach(p => { p.kind = p.kind && ko(p.kind); });
+    P.sources.forEach(s => { s.agency = ko(s.agency); });
+  }
+  if (Q) Q.parties.forEach(p => { p.note = p.note && ko(p.note); });
+})();

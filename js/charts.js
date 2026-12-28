@@ -1,7 +1,7 @@
 /* Charts: the small trend lines and the line chart. */
 (function () {
   "use strict";
-  const { el } = App;
+  const { el } = App, T = window.TEXT;
 
   /* pieces of a line without missing values: [[i, i, ...], ...] */
   const runs = y => {
@@ -28,6 +28,8 @@
     return s;
   };
 
+  /* how many digits after the decimal point a step on an axis needs */
+  App.places = st => { let d = 0; while (d < 4 && Math.abs(st * 10 ** d - Math.round(st * 10 ** d)) > 1e-9) d++; return d; };
   const niceStep = r => { const p = Math.pow(10, Math.floor(Math.log10(r))), f = r / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
   function scaleY(lo, hi, n) {
     if (hi === lo) { const d = Math.abs(hi) * .1 || 1; lo -= d; hi += d; if (lo < 0 && hi - d >= 0) lo = 0; }
@@ -36,11 +38,9 @@
     return { lo: a, hi: b, t, st };
   }
   const tick = (v, st, max, suffix) => {
-    const s = suffix === "%" ? "%" : "", a = Math.abs(max);
-    if (a >= 1e6) return App.num(v / 1e6, st < 1e5 ? 2 : st < 1e6 ? 1 : 0) + (v ? "M" : "");
-    if (a >= 1e4) return App.num(v / 1e3, st < 1e3 ? 1 : 0) + (v ? "K" : "");
-    let d = 0; while (d < 4 && Math.abs(st * 10 ** d - Math.round(st * 10 ** d)) > 1e-9) d++;
-    return App.num(v, d) + s;
+    const s = suffix === "%" ? "%" : "", big = T.big(v, st, Math.abs(max), suffix);
+    if (big != null) return big;
+    return App.num(v, App.places(st)) + s;
   };
 
   /* o: {x, labels, lines: [{name, color, dash, width, y, hollow, dots, end}], suffix, fmt, at, from, range, pick(i), height, label}
@@ -55,7 +55,7 @@
     if (o.zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
     if (lo > 0 && lo < .35 * hi) lo = 0;
     const sy = scaleY(lo, hi, 4), txt = sy.t.map(v => tick(v, sy.st, Math.max(Math.abs(sy.lo), Math.abs(sy.hi)), o.suffix));
-    const L = Math.max(...txt.map(s => s.length)) * 6.8 + 10, R = ends ? (o.endWidth || 130) : 12, T = 10, B = 24;
+    const L = Math.max(...txt.map(s => s.length + .8 * (s.match(/[가-힣]/g) || []).length)) * 6.8 + 10, R = ends ? (o.endWidth || 130) : 12, T = 10, B = 24;
     const x0 = o.x[0], x1 = o.x[o.x.length - 1], single = x1 === x0;
     const X = v => L + 6 + (single ? .5 : (v - x0) / (x1 - x0)) * (W - L - R - 12);
     const Y = v => T + (sy.hi - v) / (sy.hi - sy.lo) * (H - T - B);

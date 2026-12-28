@@ -28,7 +28,7 @@ a { color: var(--blue-ink); }
 .top { display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-bottom: 1px solid var(--line); background: var(--canvas); }
 .brand { font-size: 20px; line-height: 1.2; letter-spacing: -.02em; white-space: nowrap; }
 .name p { margin-top: 3px; font-size: 13px; line-height: 1.4; color: var(--text-2); }
-.hl { color: var(--blue-ink); background: var(--wash); border-radius: 4px; padding: 1px 7px; }
+.brand img { width: 24px; height: 24px; margin-right: 9px; vertical-align: -5px; }
 .search { position: relative; margin-left: auto; width: min(320px, 100%); }
 .search input { width: 100%; height: 36px; padding: 4px 14px; background: var(--card); border: 1px solid var(--line-2); border-radius: 9999px; }
 .search input::placeholder { color: var(--text-2); }
@@ -216,7 +216,7 @@ summary { cursor: pointer; margin: 8px 0; color: var(--blue-ink); }
 .noscript { padding: 24px; }
 
 /* the page of the party groups (parties.html) */
-.doc .top .pill { margin-left: auto; } .brand a { color: inherit; text-decoration: none; }
+.doc .top .pill { margin-left: auto; } .doc .top #lang { margin-left: 0; } .brand a { color: inherit; text-decoration: none; }
 .doc main { max-width: 860px; margin: 0 auto; padding: 32px 24px 64px; color: #44403c; }
 .doc h1 { font-size: 32px; line-height: 1.25; letter-spacing: -.025em; margin-bottom: 12px; color: var(--ink); }
 .doc h2 { font-size: 20px; line-height: 1.3; letter-spacing: -.01em; margin: 32px 0 8px; color: var(--ink); scroll-margin-top: 16px; }
@@ -261,7 +261,8 @@ i[data-g] { flex: none; width: 10px; height: 10px; border-radius: 50%; backgroun
   .doc .controls input { font-size: 16px; } .group { padding: 0 12px; } .group td:first-child { width: auto; }
   .all thead { display: none; } .all tr, .all td { display: block; } .all tr { padding: 10px 0; border-bottom: 1px solid var(--line); } .all tr:last-child { border-bottom: 0; }
   .group .all td { width: auto; padding: 0; border: 0; } .runs { margin-top: 4px; }
-  .top .search { order: 3; width: 100%; margin: 0; } .name { flex: 1 1 0; min-width: 0; } .maptitle { flex-wrap: wrap; }
+  .doc .brand { flex: 1 0 100%; } .doc .top .pill { margin-left: 0; }
+  body:not(.doc) .name { flex: 1 1 60%; min-width: 0; } #lang { order: 2; } .top .search { order: 3; flex: 1 1 160px; width: auto; margin: 0; } #about-open { order: 4; margin: 0; } .maptitle { flex-wrap: wrap; }
   .search input { font-size: 16px; }
   .controls { gap: 10px 12px; } .grow, .time.pair { flex-basis: 100%; } .time { flex: 1 1 160px; min-width: 160px; }
   .mapcard, .panel > .card { padding: 14px; }

@@ -2,7 +2,7 @@
    The map shows one period (a year or an election), the change between two periods, or the group that came first. */
 (function () {
   "use strict";
-  const { el, $, S } = App, G = window.MAP;
+  const { el, $, S } = App, G = window.MAP, T = window.TEXT;
   const svg = $("map"), W = G.w + 400, H = G.h;
 
   /* ---------- draw once ---------- */
@@ -24,7 +24,7 @@
   add(I.id, I.ulleung.d, `translate(${uAt})`); add(I.id, I.dokdo.d, `translate(${dAt})`);
   outline[I.id] = [{ d: I.ulleung.d, at: `translate(${uAt})` }, { d: I.dokdo.d, at: `translate(${dAt})` }];
   const labels = [["울릉도", "(Ulleungdo)", uAt[0] + I.ulleung.w / 2], ["독도", "(Dokdo)", dAt[0] + I.dokdo.w / 2]].map(([ko, en, x]) => {
-    const t = el("text", { y: by + bh - 40, "text-anchor": "middle" }, el("tspan", { x, dy: "-1.15em" }, ko), el("tspan", { x, dy: "1.15em" }, en)); top.append(t); return t;
+    const t = el("text", { y: by + bh - 40, "text-anchor": "middle" }, T.brackets ? [el("tspan", { x, dy: "-1.15em" }, ko), el("tspan", { x, dy: "1.15em" }, en)] : el("tspan", { x }, ko)); top.append(t); return t;
   });
   const over = {};
   ["hover", "other-out", "other", "sel-out", "sel"].forEach(c => { over[c] = el("g"); top.append(over[c]); });
@@ -112,7 +112,7 @@
 
   /* ---------- what the map shows ---------- */
   const mode = () => App.isLead(S.mm) ? "first" : S.from != null ? "change" : "one";
-  const span = m => `from ${App.short(m, S.from)} to ${App.short(m, S.i)}`;                       /* "from 2002 to 2024" */
+  const span = m => T.span(App.short(m, S.from), App.short(m, S.i));                       /* "from 2002 to 2024" */
 
   /* ---------- tooltip ---------- */
   function hover(e) {
@@ -121,19 +121,19 @@
     const m = S.mm, i = S.i, k = mode(), flags = []; let rows;
     if (k === "first") {
       const f = App.first(m, u, i);
-      rows = f ? [el("div", null, el("b", null, App.group(f.m)), " " + App.fmt(f.m, f.v)), el("div", { class: "q" }, `then ${App.groupIn(f.next)} ${App.fmt(f.next, f.w)}`), el("div", { class: "q" }, "in " + App.when(m, i))]
-        : [el("div", null, el("b", null, "no number"))];
+      rows = f ? [el("div", null, el("b", null, App.group(f.m)), " " + App.fmt(f.m, f.v)), el("div", { class: "q" }, T.then(App.groupIn(f.next), App.fmt(f.next, f.w))), el("div", { class: "q" }, T.at(App.when(m, i)))]
+        : [el("div", null, el("b", null, T.noNumber))];
       if (f) flags.push(App.flag(f.m, u, i));
     } else if (k === "change") {
       const d = App.change(m, u, S.from, i);
       rows = [el("div", null, el("b", null, App.fmtChange(m, d)), d == null ? "" : " " + span(m)),
-        d == null ? null : el("div", { class: "q" }, `from ${App.fmt(m, App.value(m, u, S.from))} to ${App.fmt(m, App.value(m, u, i))}`)];
+        d == null ? null : el("div", { class: "q" }, T.fromTo(App.fmt(m, App.value(m, u, S.from)), App.fmt(m, App.value(m, u, i))))];
       if (d != null) flags.push(App.flag(m, u, S.from), App.flag(m, u, i));
     } else {
       const x = App.value(m, u, i);
-      rows = [el("div", null, el("b", null, App.fmt(m, x)), x == null ? "" : " in " + App.when(m, i))]; flags.push(App.flag(m, u, i));
+      rows = [el("div", null, el("b", null, App.fmt(m, x)), x == null ? "" : " " + T.at(App.when(m, i)))]; flags.push(App.flag(m, u, i));
     }
-    App.tip([el("div", null, el("b", null, App.name(u))), el("div", { class: "t" }, App.where(u) || "province and district"), ...rows,
+    App.tip([el("div", null, el("b", null, App.name(u))), el("div", { class: "t" }, App.where(u) || T.both), ...rows,
       ...[...new Set(flags)].filter(Boolean).map(f => el("div", { class: "q" }, App.FLAGS[f]))].filter(Boolean), e.clientX, e.clientY);
   }
 
@@ -149,24 +149,22 @@
       if (x == null) none++; else if (App.flag(m, id, i) === 1 || k === "change" && App.flag(m, id, S.from) === 1) bad++;
       shape[id].forEach(p => { p.style.fill = c || "url(#hatch)"; });
     });
-    $("map-title").textContent = k === "change" ? `${q.label}${vote ? " in " + App.kind(m, i) : ""}, change ${span(m)}` : q.label + ", " + App.when(m, i).replace(/^the /, "");
-    const n = App.districts.length - none;
-    $("map-sub").textContent = [k === "change" ? `The number rose in ${up} districts and fell in ${down}.` : "",
-      none ? `We have ${k === "change" ? "both numbers" : "a number"} for ${n} of the 229 districts.` : "", bad ? `In ${bad} of them, ${k === "change" ? "an" : "the"} estimate is imprecise.` : ""].filter(Boolean).join(" ");
+    $("map-title").textContent = k === "change" ? T.changeTitle(q.label, vote ? T.elections(q.t.type[i]) : null, span(m)) : T.mapTitle(q.label, App.when(m, i));
+    $("map-sub").textContent = T.mapSub({ change: k === "change", up, down, none, bad, n: App.districts.length - none });
     $("map-note").textContent = k === "change" ? App.cuts(m, S.from, i).join(" ") : "";
     $("map-note").hidden = !$("map-note").textContent;
     k === "first" ? groups(m, won, none) : legend(q, none, st);
     if (!$("listbox").hidden) list();
   }
   const bar = colors => el("div", { class: "bar" }, colors.map(c => { const i = el("i"); i.style.background = c; return i; }));
-  const stripes = none => none ? el("span", { class: "nodata" }, el("i"), "no number") : null;
+  const stripes = none => none ? el("span", { class: "nodata" }, el("i"), T.noNumber) : null;
   function legend(q, none, st) {
     const breaks = st ? st.slice().reverse().map(b => -b).concat(st) : q.breaks, r = st ? App.CHANGE : App.RAMP[q.ramp], n = r.length, u = !st && q.suffix === "%" ? "%" : "";
     const dec = Math.max(...breaks.map(b => (String(b).split(".")[1] || "").length)), unit = st ? App.unit(q.id) : u ? "" : q.suffix;
     $("legend").replaceChildren(el("div", { class: "legend" },
       el("div", { class: "steps" }, bar(r),
         el("div", { class: "ticks" }, breaks.map((b, i) => { const s = el("span", null, (st && b > 0 ? "+" : "") + App.num(b, b % 1 ? dec : 0) + u); s.style.left = (i + 1) / n * 100 + "%"; return s; })),
-        st ? el("div", { class: "ways" }, el("span", null, "fell"), el("span", null, "about the same"), el("span", null, "rose")) : null),
+        st ? el("div", { class: "ways" }, T.ways.map(w => el("span", null, w))) : null),
       unit ? el("span", null, unit) : null, stripes(none)));
   }
   /* the groups that came first somewhere, each with its colors and its number of districts */
@@ -174,7 +172,7 @@
     const q = App.M[m], vote = App.isVote(m);
     $("legend").replaceChildren(el("div", { class: "legend first" },
       el("ul", null, q.of.filter(g => won[g]).map(g => el("li", null, bar(App.shades(g)), App.group(g), el("b", null, String(won[g]))))),
-      el("p", null, "The number after each group is the number of districts where it came first." + (vote ? " The color is darker where the group was at least 10 points ahead of the next one, and darkest where it was at least 30 points ahead." : "")), stripes(none)));
+      el("p", null, T.firstLegend(vote)), stripes(none)));
   }
 
   /* ---------- list view ---------- */
@@ -184,21 +182,22 @@
   const place = id => [[el("button", { type: "button", onclick: () => App.setPlace(id) }, App.name(id)), el("small", { class: "in" }, App.name(App.U[id].p))], App.name(App.U[id].p)];
   const byNumber = (a, b) => (b == null ? -Infinity : b) - (a == null ? -Infinity : a) || 0;           /* the largest first, places without a number last */
   function list() {
+    const h = T.heads;
     const m = S.mm, q = App.M[m], i = S.i, k = mode(), ids = App.districts.map(d => d.id);
     if (k === "first") {
       const rows = ids.map(id => ({ id, f: App.first(m, id, i) })).filter(r => r.f).sort((a, b) => q.of.indexOf(a.f.m) - q.of.indexOf(b.f.m) || b.f.by - a.f.by);
-      return grid([["District"], ["Province", "prov"], ["First group"], [App.isVote(m) ? "Its votes" : "Its share", "n"], ["Points ahead", "n"]],
+      return grid([[h.district], [h.province, "prov"], [h.first], [App.isVote(m) ? h.votes : h.share, "n"], [h.ahead, "n"]],
         rows.map(r => ({ id: r.id, cells: [...place(r.id), App.group(r.f.m), App.fmt(r.f.m, r.f.v), App.ahead(r.f, true)] })));
     }
-    const note = (id, ...at) => at.some(j => App.flag(m, id, j) === 1) ? " (imprecise)" : "";
+    const note = (id, ...at) => at.some(j => App.flag(m, id, j) === 1) ? T.imprecise : "";
     if (k === "change") {
       const rows = ids.map(id => ({ id, d: App.change(m, id, S.from, i) })).sort((a, b) => byNumber(a.d, b.d));
-      return grid([["District"], ["Province", "prov"], [App.short(m, S.from), "n"], [App.short(m, i), "n"], [App.unit(m) === "points" ? "Change in points" : "Change", "n"]],
+      return grid([[h.district], [h.province, "prov"], [App.short(m, S.from), "n"], [App.short(m, i), "n"], [q.suffix === "%" ? h.changePoints : h.change, "n"]],
         rows.map(r => ({ id: r.id, cells: [...place(r.id), ...[S.from, i].map(j => App.fmt(m, App.value(m, r.id, j)) + note(r.id, j)), App.fmtChange(m, r.d, true)] })));
     }
     const rows = ids.map(id => ({ id, x: App.value(m, id, i) })).sort((a, b) => byNumber(a.x, b.x)); let rank = 0;
     rows.forEach((r, j) => { r.rank = r.x == null ? "" : (j && rows[j - 1].x === r.x ? rank : (rank = j + 1)); });
-    grid([["Rank", "n"], ["District"], ["Province", "prov"], [q.tile, "n"]], rows.map(r => ({ id: r.id, cells: [String(r.rank), ...place(r.id), App.fmt(m, r.x) + note(r.id, i)] })));
+    grid([[h.rank, "n"], [h.district], [h.province, "prov"], [q.tile, "n"]], rows.map(r => ({ id: r.id, cells: [String(r.rank), ...place(r.id), App.fmt(m, r.x) + note(r.id, i)] })));
   }
 
   /* ---------- download: the numbers of the map, one row per district ---------- */
@@ -226,14 +225,14 @@
   $("mode-change").onclick = () => App.showChange(true);
   /* all elections, by kind, the latest first: "National Assembly 2024", or only "2024" */
   const elections = (ok, bare) => Object.entries(App.TYPES).map(([k, name]) => el("optgroup", { label: name },
-    App.elections("turnout", k).reverse().filter(ok).map(i => el("option", { value: i }, (bare ? "" : name + " ") + App.short("turnout", i)))));
+    App.elections("turnout", k).reverse().filter(ok).map(i => el("option", { value: i }, bare ? App.short("turnout", i) : T.election(name, App.short("turnout", i))))));
   ec.append(...elections(() => true));
   function controls() {
     const m = S.mm, l = App.M[m].t.l, vote = App.isVote(m), k = mode(), has = i => App.before(m, i).length > 0;
     sel.value = m;
     $("time-elec").hidden = !vote || k === "change"; $("time-range").hidden = vote || k === "change"; $("time-change").hidden = k !== "change";
     $("mode").hidden = k === "first" || !l.some((_, i) => has(i));
-    $("mode-one").textContent = vote ? "One election" : "One year";
+    $("mode-one").textContent = vote ? T.oneElection : T.oneYear;
     $("mode-one").setAttribute("aria-pressed", String(k === "one")); $("mode-change").setAttribute("aria-pressed", String(k === "change"));
     if (k === "change") {
       from.replaceChildren(...App.before(m, S.i).map(i => el("option", { value: i }, App.short(m, i)))); from.value = S.from;
@@ -258,7 +257,7 @@
         if (found.length) on = 0;
       }
       hits.replaceChildren(...(found.length ? found.map((u, i) => el("li", { role: "option", id: hits.id + i, "aria-selected": String(i === on), onpointerdown: e => { e.preventDefault(); go(i); } },
-        el("span", null, App.name(u.id)), el("small", null, u.level === "province" ? "province" : App.where(u.id)))) : s ? [el("li", { class: "none" }, "No place with this name")] : []));
+        el("span", null, App.name(u.id)), el("small", null, u.level === "province" ? T.province : App.where(u.id)))) : s ? [el("li", { class: "none" }, T.notFound)] : []));
       open(!!s);
     }
     q.addEventListener("input", look); q.addEventListener("focus", () => q.value && look()); q.addEventListener("blur", () => open(false));

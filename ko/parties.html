@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정당 계열, 시군구로 보는 한국</title>
+<meta name="description" content="2002년부터 2026년까지 17개 선거에 참여한 모든 정당과 대통령선거 후보를 다섯 계열로 분류한 목록입니다.">
+<meta name="author" content="이재욱 (Jaewook LEE)">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<link rel="alternate" hreflang="en" href="https://jwklee.github.io/south-korea-by-district/parties.html">
+<link rel="alternate" hreflang="ko" href="https://jwklee.github.io/south-korea-by-district/ko/parties.html">
+<link rel="alternate" hreflang="x-default" href="https://jwklee.github.io/south-korea-by-district/parties.html">
+<link rel="stylesheet" href="../css/site.css">
+</head>
+<body class="doc">
+<header class="top">
+  <p class="brand"><a class="back" href="index.html"><img src="../icon.svg" alt="" width="24" height="24">시군구로 보는 한국</a></p>
+  <a class="pill back" href="index.html">지도로 돌아가기</a>
+  <a id="lang" class="pill" href="../parties.html" lang="en" hreflang="en">English</a>
+</header>
+
+<main>
+  <h1>정당 계열</h1>
+  <p>지도와 차트에서는 정당별 득표를 다섯 계열로 합산했습니다. 이 페이지는 2002년부터 2026년까지 17개 선거에 참여한 모든 정당과 대통령선거 후보를 계열별로 정리한 것입니다. 계열은 자체 기준에 따라 분류했으므로, 일부 정당은 다른 자료의 분류와 다를 수 있습니다.</p>
+
+  <h2>다섯 계열</h2>
+  <dl class="groups">
+    <dt><i data-g="cons"></i>보수정당</dt>
+    <dd>국민의힘, 한나라당·새누리당 등 국민의힘의 전신, 그리고 소규모 보수정당입니다.</dd>
+    <dt><i data-g="lib"></i>민주당계 정당</dt>
+    <dd>더불어민주당, 열린우리당·민주통합당 등 더불어민주당의 전신, 그리고 조국혁신당 등 더불어민주당과 가까운 소규모 정당입니다.</dd>
+    <dt><i data-g="prog"></i>진보정당</dt>
+    <dd>민주노동당, 정의당, 진보당 등 민주당계 정당보다 왼쪽에 있는 정당입니다.</dd>
+    <dt><i data-g="third"></i>제3정당</dt>
+    <dd>보수정당, 민주당계 정당, 진보정당 어디에도 속하지 않는 정당입니다. 국민의당, 개혁신당 등이 있습니다.</dd>
+    <dt><i data-g="other"></i>기타 정당</dt>
+    <dd>나머지 모든 정당과 후보입니다. 대부분 군소 정당으로, 위의 네 계열 중 하나로 분류한 자료를 찾을 수 없었습니다.</dd>
+  </dl>
+
+  <h2>분류 기준</h2>
+  <ul>
+    <li><b>거대 양당의 위성정당.</b> 2020년과 2024년 국회의원선거에서 거대 양당은 각각 비례위성정당을 냈습니다. 위성정당의 득표는 해당 거대 정당의 계열에 합산했으며, 명단에 다른 정당의 후보가 포함된 경우에도 마찬가지입니다. 따라서 이 두 선거의 진보정당 득표율에는 별도의 명단을 낸 진보정당의 득표만 포함됩니다.</li>
+    <li><b>당명이 같은 정당.</b> 서로 다른 정당이 다른 시기에 같은 당명을 사용한 경우가 있습니다. 예를 들어 2016년의 민주당은 군소 정당으로, 더불어민주당과는 다른 정당입니다. 선거마다 따로 분류했으므로 같은 당명이 두 계열에 나타날 수 있습니다.</li>
+    <li><b>소규모 진보정당.</b> 유형근(2025: 76–77)의 분류를 따랐습니다. 이 논문은 사회당, 노동당, 민중당, 녹색당을 흔히 진보정당으로 보는 정당에 포함했습니다.</li>
+    <li><b>특정 성향의 군소 정당.</b> 기타 정당에는 큰 정당과 성향이 가까운 군소 정당도 있습니다. 일부는 큰 정당을 탈당한 정치인이 창당했고, 세 곳은 기독교 우파 정당입니다. 이러한 정당도 기타 정당으로 분류했습니다.</li>
+    <li><b>무소속 후보.</b> 2007년의 이회창은 보수정당, 2012년의 노동계 후보 김순자와 김소연은 진보정당으로 분류했습니다. 나머지 무소속 후보는 기타 정당으로 분류했습니다.</li>
+  </ul>
+
+  <h2 id="list">계열별 정당 목록</h2>
+  <div class="controls">
+    <div class="field grow">
+      <label for="e">선거</label>
+      <select id="e"></select>
+    </div>
+    <div class="field grow">
+      <label for="find">정당 또는 후보</label>
+      <input id="find" type="search" placeholder="검색: 국민의당" autocomplete="off" spellcheck="false">
+    </div>
+  </div>
+  <p id="count" class="hint" role="status"></p>
+  <div id="groups"></div>
+
+  <h2>득표율과 출처</h2>
+  <p>전국 유효투표 대비 득표율(%)입니다. 국회의원선거는 비례대표 선거의 정당 득표율, 지방선거는 광역의회 비례대표 선거의 정당 득표율, 대통령선거는 후보 득표율입니다. 중앙선거관리위원회의 선거 결과를 바탕으로 직접 계산했습니다.</p>
+  <p>유형근. 2025. “진보정당의 계급적 지지 기반 분석, 2003-2023.” 『한국사회학』 59(2): 63–109. <a href="https://doi.org/10.21562/kjs.2025.05.59.2.63" rel="noopener">doi:10.21562/kjs.2025.05.59.2.63</a></p>
+</main>
+
+<footer class="by"><a href="https://jwklee.github.io" rel="noopener">이재욱 (Jaewook LEE) · jwklee.github.io</a></footer>
+
+<noscript><p class="noscript">정당 목록을 보려면 브라우저에서 자바스크립트를 사용하도록 설정해야 합니다.</p></noscript>
+<script src="../data/parties.js"></script>
+<script src="../data/korean.js"></script>
+<script src="../js/text_ko.js"></script>
+<script src="../js/parties.js"></script>
+</body>
+</html>

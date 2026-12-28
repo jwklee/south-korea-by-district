@@ -6,13 +6,16 @@
 <title>South Korea by District</title>
 <meta name="description" content="Elections, work and population in the 229 cities, counties and districts of South Korea, 2000 to 2026.">
 <meta name="author" content="이재욱 (Jaewook LEE)">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%233ba6f1'/%3E%3Cpath d='M3 11l3-4 3 2 4-5' fill='none' stroke='%230c0a09' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="alternate" hreflang="en" href="https://jwklee.github.io/south-korea-by-district/">
+<link rel="alternate" hreflang="ko" href="https://jwklee.github.io/south-korea-by-district/ko/">
+<link rel="alternate" hreflang="x-default" href="https://jwklee.github.io/south-korea-by-district/">
 <link rel="stylesheet" href="css/site.css">
 </head>
 <body>
 <header class="top">
   <div class="name">
-    <h1 class="brand"><span class="hl">South Korea</span> by District</h1>
+    <h1 class="brand"><img src="icon.svg" alt="" width="24" height="24">South Korea by District</h1>
     <p>Elections, work and population in 229 districts, 2000 to 2026</p>
   </div>
   <div class="search">
@@ -22,6 +25,7 @@
     <ul id="hits" class="hits" role="listbox" aria-label="Places" hidden></ul>
   </div>
   <button id="about-open" class="pill" type="button">About</button>
+  <a id="lang" class="pill" href="ko/index.html" lang="ko" hreflang="ko">한국어</a>
 </header>
 
 <main class="app">
@@ -78,7 +82,7 @@
     <section class="card" id="p-votes"></section>
     <section class="card" id="p-occ"></section>
     <section class="card" id="p-browse"></section>
-    <p class="foot">Sources: Statistics Korea, the Ministry of the Interior and Safety, the Ministry of Employment and Labor, the National Tax Service and the Korea Real Estate Board, through KOSIS; National Election Commission. Boundaries: Statistics Korea SGIS, through vuski/admdongkor (CC BY 4.0). <button type="button" class="link" id="about-open2">Sources and limits</button></p>
+    <p class="foot">Sources: the Ministry of Data and Statistics (formerly Statistics Korea), the Ministry of the Interior and Safety, the Ministry of Employment and Labor, the National Tax Service and the Korea Real Estate Board, through KOSIS; National Election Commission. Boundaries: Ministry of Data and Statistics, SGIS, through vuski/admdongkor (CC BY 4.0). <button type="button" class="link" id="about-open2">Sources and limits</button></p>
   </aside>
 </main>
 
@@ -89,45 +93,49 @@
 <dialog id="about" aria-labelledby="about-h">
   <form method="dialog"><button class="pill" aria-label="Close">Close</button></form>
   <h2 id="about-h">About this site</h2>
-  <p>This site shows numbers on the 229 cities, counties and districts of South Korea (시군구), on its 17 provinces, and on the whole country. We collected them in December 2026 from the government's statistics and from the results of elections.</p>
+  <p>On this site, you can look up numbers for the 229 cities, counties and districts of South Korea (시군구), for its 17 provinces, and for the whole country. We collected the numbers in December 2026 from government statistics and election results.</p>
 
-  <h3>How to use it</h3>
-  <p>Click a district on the map, or search for it by its Korean or English name. On the right, you then see its numbers. Until you choose a district, the numbers are for the whole country. Click a number to see how it changed over the years. With the menu above the map, you choose what the map shows, and with the slider you choose the year. The address in your browser changes as you click, so you can copy it to share what you see.</p>
-  <p>To see where a number rose and where it fell, click “Change” above the map and choose two years. To compare a place with a second one, click “Compare with another place” below its name. The menu also has two maps that color each district by the group that came first there: the party group with the most votes, and the most common occupation group.</p>
-  <p>Under the map and under each chart, you can download the numbers as a table (CSV), which opens in Excel and in statistics programs.</p>
+  <h3>How to use the site</h3>
+  <p>Click a district on the map, or search for it by its Korean or English name. You then see its numbers next to the map, or below the map on a phone. Until you choose a district, you see the numbers for the whole country. Click a number to see how it changed over the years.</p>
+  <p>Use the menu above the map to choose a measure. A measure is one kind of number, such as turnout or the unemployment rate. Then choose a year with the slider, or, for votes, an election from the second menu. The address in your browser changes as you click, so you can copy it to share what you see.</p>
+  <p>To see where a number rose and where it fell, click “Change” above the map and choose two years. To compare a place with a second one, click “Compare with another place” below its name. In the menu, you also find two maps of the group that came first in each district: the party group with the most votes, and the most common occupation group.</p>
+  <p>Under the map and under each chart, you can download the numbers as a table (CSV) and open it in Excel or in a statistics program.</p>
 
   <h3>What a district is</h3>
-  <p>A district is a city (시), a county (군), or a district of a metropolitan city (구), one of the parts into which 서울 (Seoul) and the six metropolitan cities (광역시) are divided. We use the districts as they were on 3 June 2026. When a district was two or more districts in the past, we added up their numbers. Some other large cities, such as 수원시 (Suwon-si), are also divided into smaller parts (일반구), but we count such a city as one district. 세종 (Sejong) is both a province and a district.</p>
+  <p>On this site, we call three kinds of places districts: cities (시), counties (군), and the districts (구) of 서울 (Seoul) and the six metropolitan cities (광역시). We use the districts as they were on 3 June 2026. When a district was two or more districts in the past, we added up their numbers. Some other large cities, such as 수원시 (Suwon-si), are also divided into smaller parts (일반구), but we count such a city as one district. 세종 (Sejong) is both a province and a district.</p>
 
   <h3>Before you compare</h3>
   <ul>
-    <li>Each number is about a whole place. If a district with many factory workers voted for a party, the votes could have come from the workers' neighbors.</li>
-    <li>The agencies count at different addresses. Numbers on jobs are about the workplaces in a district. Most other numbers are about the people who live there. Under each chart, we say which one it is.</li>
+    <li>Each number is about a whole place, so you cannot tell from it what one group of residents did. For example, a party may win many votes in a district with many factory workers, but the votes could have come from the workers' neighbors.</li>
+    <li>The agencies count some people where they work and others where they live. Numbers on jobs are about the workplaces in a district. Most other numbers are about the people who live there. Under each chart, we say which one it is.</li>
     <li>For some measures, we have no number for the whole country. We then show the middle district: half of the districts have a higher value, and half have a lower one.</li>
-    <li>The unemployment rate, the employment rate, the shares of regular employees and of temporary and daily workers, and the hiring rate come from sample surveys, so they are estimates. We mark an estimate with a hollow dot when the agency calls it imprecise.</li>
+    <li>Some numbers are estimates, because the agencies asked only a sample of people or workplaces. These are the unemployment rate, the employment rate, the shares of regular employees and of temporary and daily workers, and the hiring rate. We mark an estimate with a hollow dot when the agency calls it imprecise.</li>
     <li>For 공주시 (Gongju-si), 청주시 (Cheongju-si) and 세종 (Sejong), numbers from before July 2012 cover only part of the district, because the government moved land between the three when it created 세종 (Sejong).</li>
-    <li>In the three kinds of election, voters choose different things: a president, a party list for the National Assembly, or a party list for the provincial council. We therefore never join them in one line.</li>
+    <li>In the three kinds of election, voters choose different things: a president, a party list for the National Assembly, or a party list for the provincial council. We therefore never connect them with one line in a chart.</li>
   </ul>
 
   <h3>Groups of parties</h3>
-  <p>We add up the votes for parties in five groups: conservative, liberal, labor-left, third parties, and other. We made these groups ourselves. The page <a href="parties.html">Party groups</a> lists every party, and every candidate for president, with its group and its votes in each election.</p>
+  <p>We add up the votes for parties in five groups: conservative, liberal, labor-left, third parties, and other. We made these groups ourselves. On the page <a href="parties.html">Party groups</a>, you can look up every party and every candidate for president, with the group and the votes in each election.</p>
 
   <h3>Colors on the map</h3>
-  <p>For most maps, a color stands for the same range of values in every year, so you can move the slider and compare. On a map of change, green means that the number rose, purple means that it fell, and gray means that it stayed about the same. The ranges behind these colors are different for each pair of years, so check the numbers under the map. We computed the changes from numbers with two decimals, so a change can differ by 0.1 from the difference between two rounded numbers. Stripes mean that we have no number. We do not put counts, such as the number of residents, on the map, because they would mostly show which districts are big. The box in the East Sea shows 울릉도 (Ulleungdo) and 독도 (Dokdo), the islands of 울릉군 (Ulleung-gun), larger than they are.</p>
+  <p>On most maps, a color stands for the same range of values in every year, so you can move the slider and compare. Stripes mean that we have no number. We do not put counts, such as the number of residents, on the map, because they would mostly show which districts are big.</p>
+  <p>On a map of change, green means that the number rose, purple means that it fell, and gray means that it stayed about the same. The ranges behind these colors are different for each pair of years, so check the numbers under the map. We computed the changes from numbers with two decimals, so a change can differ by 0.1 from the difference between the two rounded numbers that you see.</p>
+  <p>In the box in the East Sea, we draw 울릉도 (Ulleungdo) and 독도 (Dokdo), the islands of 울릉군 (Ulleung-gun), at a larger scale than the rest of the map.</p>
 
   <h3>How to cite this site</h3>
   <p id="cite">이재욱 (Jaewook LEE). 2026. South Korea by District: Elections, Work and Population in 229 Districts, 2000 to 2026.</p>
   <p>If you use a number, please also name the agency that published it. We give the agency under each chart and in the tables that you download.</p>
 
-  <h3>Sources and terms</h3>
-  <p>We took the numbers from tables on KOSIS, the government's statistics website, and from the election results of the National Election Commission. We computed the shares and rates, and the numbers for provinces and the country, from the published counts. The agencies are not responsible for errors that we made. The list names the tables behind the measures on this site. Some of the English names of tables and surveys are our own translations.</p>
+  <h3>Sources and licenses</h3>
+  <p>We took the numbers from tables on KOSIS, the government's statistics website, and from the election results of the National Election Commission. We computed most of the shares and rates, and the numbers for provinces and the country, from the published counts. We took three measures as the agencies published them: the total fertility rate, the fiscal independence of the local government, and the index of apartment prices, which we only rescaled. The agencies are not responsible for errors that we made. In the list below, you find the tables from which we took the numbers. Some of the English names of tables and surveys are our own translations. Statistics Korea became the Ministry of Data and Statistics (국가데이터처) on 1 October 2025, and we use the new name for all years.</p>
   <details><summary>Tables we used</summary><div id="src"></div></details>
-  <p>The district outlines come from Statistics Korea's geographic information service SGIS (통계지리정보서비스, <a href="https://sgis.kostat.go.kr" rel="noopener">sgis.kostat.go.kr</a>), as edited and shared by <a href="https://github.com/vuski/admdongkor" rel="noopener">vuski/admdongkor</a> (version of 1 April 2026) under the license <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>. We merged and simplified them. The fonts are Inter Tight and Pretendard, both under the SIL Open Font License.</p>
+  <p>The district outlines come from SGIS, the geographic information service of the Ministry of Data and Statistics (통계지리정보서비스, <a href="https://sgis.kostat.go.kr" rel="noopener">sgis.kostat.go.kr</a>), as edited and shared by <a href="https://github.com/vuski/admdongkor" rel="noopener">vuski/admdongkor</a> (version of 1 April 2026) under the license <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a>. We merged and simplified them. The fonts are Inter Tight and Pretendard, both under the SIL Open Font License.</p>
 </dialog>
 
 <noscript><p class="noscript">This page needs JavaScript to draw the map and the charts.</p></noscript>
 <script src="data/map.js"></script>
 <script src="data/values.js"></script>
+<script src="js/text_en.js"></script>
 <script src="js/state.js"></script>
 <script src="js/charts.js"></script>
 <script src="js/map.js"></script>

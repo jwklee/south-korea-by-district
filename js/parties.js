@@ -2,7 +2,7 @@
    The address can name an election: parties.html#na_pr_2024 */
 (function () {
   "use strict";
-  const { elections: E, parties: P } = window.PARTIES;
+  const { elections: E, parties: P } = window.PARTIES, T = window.TEXT, W = T.parties;      /* W: the words of this page, from text_en.js or text_ko.js */
   const $ = id => document.getElementById(id);
   const el = (tag, attrs, ...kids) => {
     const e = document.createElement(tag);
@@ -10,31 +10,30 @@
     kids.flat(3).forEach(c => { if (c != null) e.append(c); });
     return e;
   };
-  const GROUPS = { cons: "Conservative parties", lib: "Liberal parties", prog: "Labor-left parties", third: "Third parties", other: "Other parties" };
-  const TYPES = { na_pr: "National Assembly", pres: "President", local_pr: "Local" };
+  const GROUPS = W.groups, TYPES = T.types;
   const nb = (...t) => el("span", { class: "nb" }, ...t);
-  const pct = v => v == null ? "withdrew" : v < .005 ? "under 0.01%" : v.toFixed(2) + "%";
-  const person = w => w[0] + " (" + w[1] + ")";
+  const pct = v => v == null ? W.withdrew : v < .005 ? W.tiny : v.toFixed(2) + "%";
+  const person = W.person;
   const norm = s => s.toLowerCase().replace(/[\s\-'’·.!,]/g, "");
 
   /* ---------- the choice ---------- */
   let at = -1, shut = new Set(["other"]);                      /* the election (-1: all), and the groups that are folded */
   const pick = $("e"), find = $("find");
-  pick.append(el("option", { value: -1 }, "All 17 elections, 2002 to 2026"));
+  pick.append(el("option", { value: -1 }, W.all));
   Object.entries(TYPES).forEach(([k, name]) => pick.append(el("optgroup", { label: name },
-    E.map((e, i) => [e, i]).filter(([e]) => e.type === k).reverse().map(([e, i]) => el("option", { value: i }, name + " " + e.year)))));
+    E.map((e, i) => [e, i]).filter(([e]) => e.type === k).reverse().map(([e, i]) => el("option", { value: i }, T.election(name, T.year(e.year)))))));
 
   /* ---------- the list ---------- */
-  const cell = p => el("td", null, el("b", null, p.en), " ", nb("(" + p.ko + ")"), p.note ? el("small", null, p.note) : null);
+  const cell = p => el("td", null, T.brackets ? [el("b", null, p.en), " ", nb("(" + p.ko + ")")] : el("b", null, p.ko), p.note ? el("small", null, p.note) : null);
   const top = p => Math.max(-1, ...p.runs.map(r => r.pct == null ? -1 : r.pct));
   function table(list) {
-    if (at < 0) return el("table", { class: "all" }, el("thead", null, el("tr", null, el("th", null, "Party"), el("th", null, "Votes in the whole country"))),
+    if (at < 0) return el("table", { class: "all" }, el("thead", null, el("tr", null, el("th", null, W.party), el("th", null, W.votesNation))),
       el("tbody", null, list.map(p => el("tr", null, cell(p), el("td", null, Object.entries(TYPES).map(([k, name]) => {
         const r = p.runs.filter(r => E[r.e].type === k); if (!r.length) return null;
-        return el("div", { class: "runs" }, el("span", null, name), el("span", null, r.map((x, i) => [i ? " " : null, nb(E[x.e].year + " ", x.who ? person(x.who) + " " : null, el("b", null, pct(x.pct)), i < r.length - 1 ? "," : null)])));
+        return el("div", { class: "runs" }, el("span", null, name), el("span", null, r.map((x, i) => [i ? " " : null, nb(T.year(E[x.e].year) + " ", x.who ? person(x.who) + " " : null, el("b", null, pct(x.pct)), i < r.length - 1 ? "," : null)])));
       }))))));
     const pres = E[at].type === "pres";
-    return el("table", null, el("thead", null, el("tr", null, el("th", null, "Party"), pres ? el("th", null, "Candidate") : null, el("th", { class: "n" }, "Votes"))),
+    return el("table", null, el("thead", null, el("tr", null, el("th", null, W.party), pres ? el("th", null, W.candidate) : null, el("th", { class: "n" }, W.votes))),
       el("tbody", null, list.flatMap(p => p.runs.filter(r => r.e === at).map(r => [p, r])).sort((a, b) => (b[1].pct ?? -1) - (a[1].pct ?? -1))
         .map(([p, r]) => el("tr", null, cell(p), pres ? el("td", null, person(r.who)) : null, el("td", { class: "n" }, pct(r.pct))))));
   }
@@ -46,13 +45,13 @@
       const list = shown.filter(p => p.g === g).sort((a, b) => top(b) - top(a));
       if (!list.length && s) return null;
       const sum = P.flatMap(p => p.g === g ? p.runs : []).filter(r => r.e === at).reduce((t, r) => t + (r.pct || 0), 0);
-      const n = list.flatMap(p => p.runs).filter(r => r.e === at).length, what = at >= 0 && E[at].type === "pres" ? ["candidate", "candidates"] : ["party", "parties"];
+      const n = list.flatMap(p => p.runs).filter(r => r.e === at).length;
       return el("details", { class: "card group", "data-g": g, open: shut.has(g) && !s ? null : "", ontoggle: e => { if (!find.value) e.target.open ? shut.delete(g) : shut.add(g); } },
-        el("summary", null, el("i", { "data-g": g }), el("span", { class: "t" }, GROUPS[g]), el("span", { class: "s" }, at < 0 || s ? "" : n + " " + what[n === 1 ? 0 : 1] + ", " + (sum ? pct(sum) : "0%") + " of the votes")),
-        list.length ? table(list) : el("p", { class: "none" }, "No party of this group ran in this election."));
+        el("summary", null, el("i", { "data-g": g }), el("span", { class: "t" }, GROUPS[g]), el("span", { class: "s" }, at < 0 || s ? "" : W.sum(n, E[at].type === "pres", sum ? pct(sum) : "0%"))),
+        list.length ? table(list) : el("p", { class: "none" }, W.nobody));
     }).filter(Boolean));
-    $("count").textContent = !shown.length ? "We found no party or candidate with this name" + (at < 0 ? "." : " in this election.")
-      : at < 0 ? "Click a group to open or fold it. The largest parties come first." : "Click a group to open or fold it.";
+    $("count").textContent = !shown.length ? W.notFound(at >= 0) : W.hint(at >= 0);
+    $("lang").href = $("lang").getAttribute("href").split("#")[0] + (at < 0 ? "" : "#" + E[at].k);         /* the button for the other language opens the same election there */
   }
 
   /* ---------- the address ---------- */
