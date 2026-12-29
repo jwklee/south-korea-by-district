@@ -1,10 +1,12 @@
-/* The panel on the right: name, six numbers, the chart, the votes, age and sex, the occupations, and all measures by theme.
+/* The panel on the right: name, six numbers, the chart, the votes, the first and second in each election, the occupations,
+   age and sex, and all measures by theme.
+   The six numbers, the cards and the themes follow the order of the menu above the map.
    Everything in it is about the chosen place, or about the whole country until someone chooses one.
    A visitor can choose a second place, whose numbers then stand next to those of the first one. */
 (function () {
   "use strict";
   const { el, $, S, M, U } = App, T = window.TEXT;
-  const TILES = () => ["pop", "p_65", S.u === "00" ? "births" : "mig_net_rate", "jobs", "p_mfg", "wage_avg"];   /* moves within the country add up to 0 */
+  const TILES = () => ["jobs", "p_mfg", "wage_avg", "pop", "p_65", S.u === "00" ? "births" : "mig_net_rate"];   /* moves within the country add up to 0 */
   const link = (text, u) => el("button", { type: "button", class: "link", onclick: () => { App.setPlace(u); App.reveal(u); } }, text);
   /* a title that names the chosen place, such as "Votes in 거제시 (Geoje-si) by party group" */
   const title = ([before, after]) => el("h2", null, before, S.u === "00" ? App.inText("00") : App.name(S.u).split(" ").flatMap((w, i) => [i ? " " : null, el("span", { class: "nb" }, w)]), after);
@@ -79,7 +81,7 @@
   const table = (labels, cols, fmt) => el("div", { class: "scroll" }, el("table", null,
     el("thead", null, el("tr", null, el("th", null, ""), cols.map(c => el("th", { class: "n" }, c.name.split(" ").flatMap((w, i) => [i ? " " : null, el("span", { class: "nb" }, w)]))))),
     el("tbody", null, labels.map((l, i) => el("tr", null, el("td", null, T.rowName(l)), cols.map(c => el("td", { class: "n" }, c.y[i] == null ? "\u2013" : fmt(c.y[i]) + (c.note && c.note(i) ? " *" : ""))))).reverse())));
-  const toggle = id => el("button", { type: "button", class: "pill small", onclick: () => { S.table[id] = !S.table[id]; ({ chart, votes, age, occ })[id](); const b = $("p-" + id).querySelector(".chead .pill"); if (b) b.focus({ preventScroll: true }); } }, S.table[id] ? T.asChart : T.asTable);
+  const toggle = id => el("button", { type: "button", class: "pill small", onclick: () => { S.table[id] = !S.table[id]; ({ chart, votes, win, age, occ })[id](); const b = $("p-" + id).querySelector(".chead .pill"); if (b) b.focus({ preventScroll: true }); } }, S.table[id] ? T.asChart : T.asTable);
   const typeTabs = () => el("div", { class: "tabs", role: "group", "aria-label": T.kindOfElection }, Object.entries(App.TYPES).map(([k, n]) =>
     el("button", { type: "button", "aria-pressed": String(S.vote === k), onclick: () => App.setVote(k) }, n)));
 
@@ -192,6 +194,64 @@
       pick: k => { if (App.isVote(S.mm)) App.setPeriod(among[k]); } }));
   }
 
+  /* ---------- who came first and second ----------
+     Presidents and party lists: the first two in the place. National Assembly: also the first two in every constituency that covers
+     the district, and for a province or the country, the number of constituencies that each party won. */
+  const W = window.WINNERS, votesOf = M.pct_cons, KEY = i => W.elections.indexOf(votesOf.t.k[i]);
+  const partyOf = n => T.party(n.ko, n.en), colorOf = n => App.LINE["pct_" + n.g], pc = v => App.num(v, 1) + "%";
+  const district = u => u === "36" ? "36110" : U[u].level === "sigungu" ? u : null;                /* 세종 is a province with one district */
+  /* the first two in place u: [{n, pct}, {n, pct}] */
+  const firstTwo = (u, i) => { const r = W.lists[u][KEY(i)]; return [0, 2].map(k => ({ n: W.names[r[k]], pct: r[k + 1] })); };
+  const seatsOf = (u, i) => { const d = district(u); return W.seats[votesOf.t.k[i]].filter(x => d ? x.u.includes(d) : u === "00" || x.p === u); };
+  /* how many constituencies each party won: [{n, seats}, ...] */
+  const tally = (u, i) => {
+    const c = new Map(); seatsOf(u, i).forEach(x => { const k = x.r[0][1]; c.set(k, (c.get(k) || 0) + 1); });
+    return [...c].map(([k, seats]) => ({ n: W.names[k], seats })).sort((a, b) => b.seats - a.seats);
+  };
+
+  function win() {
+    const t = votesOf.t, among = App.elections("pct_cons", S.vote), i = S.win, assembly = S.vote === "na_pr", tab = S.table.win, box = $("p-win"), places = [S.u].concat(S.v || []);
+    const keep = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+    /* one line: the rank, the name with the party below it, a bar, and the number */
+    const line = (k, name, small, width, color, text) => el("div", { class: "win" }, el("span", { class: "k" }, k), el("span", null, name, small ? el("small", null, small) : null),
+      el("span", { class: "bar", "aria-hidden": "true" }, width == null ? null : el("i", { style: `width:${width.toFixed(2)}%;background:${color}` })), el("span", { class: "v" }, text));
+    const two = l => el("div", { class: "rows" }, l.map((x, k) => line(k + 1, x.n.who ? T.person(x.n.who) : partyOf(x.n), x.n.who ? partyOf(x.n) : null, x.pct, colorOf(x.n), pc(x.pct))));
+    const seat = (x, u) => {
+      const more = x.u.filter(d => d !== district(u));
+      return [el("h4", null, T.seat(x.ko, x.en), more.length ? el("small", null, T.alsoCovers(more.map(App.name))) : null),
+        el("div", { class: "rows" }, x.r.map(([name, k, v], j) => line(j + 1, name, partyOf(W.names[k]), v, colorOf(W.names[k]), v == null ? T.uncontested : pc(v))))];
+    };
+    const won = u => { const n = seatsOf(u, i).length; return [el("div", { class: "rows" }, tally(u, i).map(x => line("", partyOf(x.n), null, 100 * x.seats / n, colorOf(x.n), T.seats(x.seats))))]; };
+    const place = u => [S.v ? el("h3", { class: "of" }, App.called(u)) : null,
+      ...(!assembly ? [] : [el("h3", { class: "ballot" }, district(u) ? T.seatVote(seatsOf(u, i).length) : T.seatsWon(seatsOf(u, i).length)), ...(district(u) ? seatsOf(u, i).flatMap(x => seat(x, u)) : won(u)), el("h3", { class: "ballot" }, T.listVote)]),
+      two(firstTwo(u, i))].filter(Boolean);
+    /* the table has every election of this kind */
+    const cell = (n, v, name) => [el("i", { class: "dot", style: "background:" + colorOf(n) }), name || partyOf(n), el("small", null, name ? partyOf(n) + ", " : null, el("span", { class: "nb" }, v))];
+    const lines = (u, j) => {
+      const l = firstTwo(u, j).map(x => cell(x.n, pc(x.pct), x.n.who && T.person(x.n.who)));
+      return (!assembly ? [] : district(u) ? seatsOf(u, j).map(x => [T.seat(x.ko, x.en), ...x.r.map(([name, k, v]) => cell(W.names[k], v == null ? T.uncontested : pc(v), name))])
+        : [[T.seatsShort, ...tally(u, j).slice(0, 2).map(x => cell(x.n, T.seats(x.seats)))]]).concat([[T.listShort, ...l]]);
+    };
+    const grid = u => el("div", { class: "scroll whole firsts winners" }, el("table", null,
+      el("thead", null, el("tr", null, el("th", null, S.v ? App.called(u) : ""), assembly ? el("th", null, T.ballot) : null, el("th", null, T.first), el("th", null, T.second))),
+      el("tbody", null, among.slice().reverse().flatMap(j => lines(u, j).map(([what, a, b], k, all) => el("tr", { class: k < all.length - 1 ? "more" : null },
+        el("td", null, k ? "" : App.short("pct_cons", j)), assembly ? el("td", null, what) : null, el("td", null, a), el("td", null, b || "\u2013")))))));
+    const part = [...new Set(places.filter(u => (tab ? among : [i]).some(j => App.flag("pct_cons", u, j) === 2)).map(u => partial("pct_cons", u)))];
+    const text = [T.winText[S.vote], assembly && places.some(district) ? T.seatText : null, assembly && places.some(u => U[u].level === "province" && !district(u)) ? T.countText : null, T.winColors[S.vote], ...part];
+    const rows = () => places.flatMap(u => among.flatMap(j => {
+      const row = (vote, covers, rank, candidate, n, value, unit, note) => ({ ...App.place(u), period: T.inTable(t.l[j]), vote, covers, rank, candidate, party: partyOf(n), value: value == null ? null : Math.round(100 * value) / 100, unit, note: note || "", source: App.source("pct_cons") });
+      return (!assembly ? [] : district(u) ? seatsOf(u, j).flatMap(x => x.r.map(([name, k, v], r) => row(T.seatOne + ": " + T.seat(x.ko, x.en), x.u.map(App.name).join("; "), r + 1, name, W.names[k], v, v == null ? "" : "%", v == null ? T.uncontested : "")))
+        : tally(u, j).map((x, r) => row(T.seatsShort, "", r + 1, "", x.n, x.seats, T.seatUnit)))
+        .concat(firstTwo(u, j).map((x, r) => row(x.n.who ? T.candidates : T.listShort, "", r + 1, x.n.who ? T.person(x.n.who) : "", x.n, x.pct, "%", App.FLAGS[App.flag("pct_cons", u, j)])));
+    }));
+    box.replaceChildren(el("div", { class: "chead" }, S.v ? el("h2", null, T.winTitle) : title(T.winIn), toggle("win")),
+      el("div", { style: "margin-top:10px" }, typeTabs()),
+      ...(tab ? places.map(grid) : [el("div", { class: "tabs", role: "group", "aria-label": T.years }, among.map(j =>
+        el("button", { type: "button", "data-k": "y:" + j, "aria-pressed": String(j === i), onclick: () => App.setCard("win", j) }, App.short("pct_cons", j)))), ...places.flatMap(place)]),
+      el("div", { class: "txt" }, text.filter(Boolean).map(x => el("p", null, x)), partyLink(i), source("pct_cons", () => App.save(`first-and-second_${S.vote}_${files()}`, rows()))));
+    if (keep) { const b = [...box.querySelectorAll("[data-k]")].find(x => x.dataset.k === keep); if (b) b.focus({ preventScroll: true }); }
+  }
+
   /* ---------- two cards with one bar per group, and a mark for the whole country or for the second place:
      residents by age (with two more rows: men per 100 women), and residents by occupation ---------- */
   const CARDS = {
@@ -266,13 +326,14 @@
   if (/^http/.test(location.protocol)) $("cite").append(T.cited(location.origin + location.pathname.replace(/index\.html$/, ""), new Date()));
 
   /* ---------- keep in step ---------- */
-  const all = () => { head(); tiles(); chart(); votes(); age(); occ(); browse(); };
+  const all = () => { head(); tiles(); chart(); votes(); win(); occ(); age(); browse(); };
   App.on(what => {
     if (["place", "second", "all"].includes(what)) { if (what !== "second") asking = false; all(); if (what === "place") $("panel").scrollTop = 0; }
-    else if (what === "measure") { tiles(); chart(); browse(); age(); occ(); votes(); }
-    else if (what === "period") { chart(); browse(); age(); occ(); votes(); }
-    else if (what === "vote") { chart(); browse(); votes(); }
+    else if (what === "measure") { tiles(); chart(); browse(); age(); occ(); votes(); win(); }
+    else if (what === "period") { chart(); browse(); age(); occ(); votes(); win(); }
+    else if (what === "vote") { chart(); browse(); votes(); win(); }
     else if (CARDS[what]) card(what);
+    else if (what === "win") win();
     else if (what === "theme") browse();
   });
   all();

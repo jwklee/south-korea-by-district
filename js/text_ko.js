@@ -88,6 +88,22 @@
       pres: "유효투표 대비 득표율(%)입니다. 대통령선거는 후보의 득표율을 정당 계열별로 합산했습니다." + FIVE,
       local_pr: "유효투표 대비 득표율(%)입니다. 지방선거는 광역의회 비례대표 선거의 정당 득표율입니다." + FIVE },
     votesLabel: (place, type) => `${place} 정당 계열별 득표율, ${type}. 화살표 키로 선거를 이동할 수 있으며, 표로도 볼 수 있습니다.`,
+    /* who came first and second */
+    winTitle: "선거별 1위와 2위", winIn: ["", " 선거별 1위와 2위"],
+    party: ko => ko, person: w => w[0], seat: ko => ko,
+    ballot: "구분", first: "1위", second: "2위",
+    seatVote: () => "지역구", seatOne: "지역구", seatsWon: n => `정당별 지역구 당선자 수(총 ${n}명)`, seatsShort: "지역구 당선자 수",
+    listVote: "비례대표 정당 득표", listShort: "비례대표", candidates: "후보",
+    seats: n => n + "명", seatUnit: "명",
+    alsoCovers: l => "이 선거구에 속한 다른 시군구: " + l.join(", "),
+    uncontested: "무투표 당선",
+    winText: { na_pr: "국회의원선거에서 유권자는 지역구 후보와 비례대표 정당에 한 표씩 투표합니다. 지역구에서는 1위 후보가 당선됩니다. 지역구 득표율은 선거구 전체의 유효투표, 비례대표 득표율은 해당 지역의 유효투표를 기준으로 한 비율(%)입니다. 재·보궐선거는 포함하지 않습니다.",
+      pres: "해당 지역에서 득표율이 가장 높은 대통령선거 후보 두 명입니다. 유효투표 대비 득표율(%)입니다.",
+      local_pr: "광역의회 비례대표 선거에서 득표율이 가장 높은 두 정당입니다. 유효투표 대비 득표율(%)입니다. 시도지사와 시장·군수·구청장 선거 결과는 포함하지 않습니다." },
+    seatText: "선거구는 시군구 하나와 일치하기도 하고, 시군구의 일부이거나 여러 시군구를 묶은 것이기도 합니다. 인구가 많은 시군구에는 갑, 을, 병 등으로 나뉜 선거구가 여러 개 있습니다.",
+    countText: "지역구 당선자 수는 선거 당시의 시도를 기준으로 집계했습니다.",
+    winColors: { na_pr: "색은 다섯 정당 계열을 나타냅니다. 무소속 후보는 기타 정당과 같은 색입니다.",
+      pres: "색은 다섯 정당 계열을 나타냅니다.", local_pr: "색은 다섯 정당 계열을 나타냅니다." },
     votesOnMap: "시군구별 득표 1위 정당 계열을 지도에서 보기",
     occOnMap: "시군구별로 취업자가 가장 많은 직업군을 지도에서 보기",
     ageText: (table, later) => "주민등록인구 중 비율(%)이며, 외국인은 포함하지 않습니다. "
@@ -119,6 +135,7 @@
     columns: { place_code: "지역코드", place_korean: "지역", place_english: null, province_korean: "시도", province_english: null,
       measure: "지표", period: "시점", value: "값", unit: "단위", note: "비고", source: "출처",
       from_period: "시작 시점", to_period: "끝 시점", from_value: "시작 값", to_value: "끝 값", change: "변화", unit_of_values: "값의 단위", unit_of_change: "변화의 단위",
+      vote: "구분", covers: "선거구에 속한 시군구", rank: "순위", candidate: "후보", party: "정당",
       first_group: "1위", first_value: "1위 값", second_group: "2위", second_value: "2위 값", points_ahead: "격차(%p)" }
   };
 

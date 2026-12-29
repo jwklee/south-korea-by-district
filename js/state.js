@@ -45,8 +45,8 @@
   };
   App.elections = (m, type) => App.M[m].t.k.map((_, i) => i).filter(i => App.M[m].t.type[i] === type);
   App.isVote = m => App.M[m].t.type != null;
-  /* the two cards with one bar per group, and the measures on the map that set their year */
-  App.inCard = { age: m => App.AGES.includes(m) || App.SEXES.includes(m), occ: m => App.OCCS.includes(m) || m === "first_occ" };
+  /* the cards with buttons for the years, and the measures on the map that set their year */
+  App.inCard = { win: m => App.isVote(m), age: m => App.AGES.includes(m) || App.SEXES.includes(m), occ: m => App.OCCS.includes(m) || m === "first_occ" };
 
   /* the period of measure m closest to position x on the time axis */
   App.nearest = (m, x, among) => {
@@ -158,7 +158,7 @@
   /* ---------- the choice: place u and a second place v to compare it with, measure m (panel), measure mm and period i (map),
      and the earlier period `from` when the map shows a change ---------- */
   const START = "turnout";                                     /* the measure on the map when the page opens */
-  const S = App.S = { u: "00", v: null, m: START, mm: START, i: 0, from: null, theme: App.M[START].theme, vote: "na_pr", age: App.M.p_70.t.k.length - 1, occ: App.M.p_prod.t.k.length - 1, table: {} };   /* vote, age and occ: the tabs of the three lower cards */
+  const S = App.S = { u: "00", v: null, m: START, mm: START, i: 0, from: null, theme: App.M[START].theme, vote: "na_pr", age: App.M.p_70.t.k.length - 1, occ: App.M.p_prod.t.k.length - 1, win: 0, table: {} };   /* vote, win, age and occ: the tabs of the lower cards */
   const listeners = [];
   App.on = f => listeners.push(f);
   const emit = what => listeners.forEach(f => f(what));
@@ -223,7 +223,7 @@
   };
   App.setVote = type => {
     if (type === S.vote) return;
-    S.vote = type;
+    S.vote = type; S.win = App.defaultPeriod("pct_cons");
     if (App.isVote(S.mm)) { S.i = App.defaultPeriod(S.mm); settle(); save(); emit("period"); } else emit("vote");
   };
   App.setCard = (card, i) => {
@@ -256,6 +256,7 @@
     const k = App.M[S.mm].t.k.indexOf(q.get("y"));
     S.i = k >= 0 ? k : App.defaultPeriod(S.mm);
     const f = App.M[S.mm].t.k.indexOf(q.get("from")); S.from = f >= 0 && !App.isLead(S.mm) && App.before(S.mm, S.i).includes(f) ? f : null;
+    if (App.M.pct_cons.t.type[S.win] !== S.vote) S.win = App.defaultPeriod("pct_cons");
     follow();
     S.theme = App.M[S.m].theme;
     follows(location.hash);
