@@ -20,7 +20,7 @@
   </div>
   <div class="search">
     <label class="sr" for="q">Search for a district or province</label>
-    <input id="q" type="search" placeholder="Search: 거제 or Geoje" autocomplete="off" spellcheck="false"
+    <input id="q" type="search" placeholder="Search: 노원구 or Nowon-gu" autocomplete="off" spellcheck="false"
            role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
     <ul id="hits" class="hits" role="listbox" aria-label="Places" hidden></ul>
   </div>
@@ -76,6 +76,7 @@
   </section>
 
   <aside class="panel" id="panel" aria-label="Numbers for the chosen place">
+    <section class="card" id="ask"></section>
     <div id="p-head"></div>
     <div id="p-tiles" class="tiles"></div>
     <section class="card" id="p-chart" aria-live="polite"></section>
@@ -101,6 +102,7 @@
   <p>Click a district on the map, or search for it by its Korean or English name. You then see its numbers next to the map, or below the map on a phone. Until you choose a district, you see the numbers for the whole country. Click a number to see how it changed over the years.</p>
   <p>Use the menu above the map to choose a measure. A measure is one kind of number, such as turnout or the unemployment rate. Then choose a year with the slider, or, for votes, an election from the second menu. The address in your browser changes as you click, so you can copy it to share what you see.</p>
   <p>To see where a number rose and where it fell, click “Change” above the map and choose two years. To compare a place with a second one, click “Compare with another place” below its name. In the part “Who came first and second”, you find the two parties or candidates with the most votes in each election, and the winner of every constituency in the National Assembly elections. In the menu, you also find two maps of the group that came first in each district: the party group with the most votes, and the most common occupation group.</p>
+  <p>You can also type a question into the box “Ask a question”, in English or in Korean. The site looks for places, years, elections and measures in your question, and answers with a number, a chart or a ranking. It uses only the numbers on this site and no artificial intelligence (AI), and it does not send your question anywhere. The title of an answer says what you see, and a yellow line lists the words that the site did not understand, so please check that the answer fits your question. The site cannot say why something happened, and it does not answer questions that link two measures.</p>
   <p>Under the map and under each chart, you can download the numbers as a table (CSV) and open it in Excel or in a statistics program.</p>
 
   <h3>What a district is</h3>
@@ -139,10 +141,13 @@
 <script src="data/map.js"></script>
 <script src="data/values.js"></script>
 <script src="data/winners.js"></script>
+<script src="data/parties.js"></script>
 <script src="js/text_en.js"></script>
 <script src="js/state.js"></script>
 <script src="js/charts.js"></script>
 <script src="js/map.js"></script>
 <script src="js/panel.js"></script>
+<script src="js/ask_words.js"></script>
+<script src="js/ask.js"></script>
 </body>
 </html>

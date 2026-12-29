@@ -209,22 +209,33 @@
     return [...c].map(([k, seats]) => ({ n: W.names[k], seats })).sort((a, b) => b.seats - a.seats);
   };
 
+  /* one line: the rank, the name with the party below it, a bar, and the number */
+  const line = (k, name, small, width, color, text) => el("div", { class: "win" }, el("span", { class: "k" }, k), el("span", null, name, small ? el("small", null, small) : null),
+    el("span", { class: "bar", "aria-hidden": "true" }, width == null ? null : el("i", { style: `width:${width.toFixed(2)}%;background:${color}` })), el("span", { class: "v" }, text));
+  const two = l => el("div", { class: "rows" }, l.map((x, k) => line(k + 1, x.n.who ? T.person(x.n.who) : partyOf(x.n), x.n.who ? partyOf(x.n) : null, x.pct, colorOf(x.n), pc(x.pct))));
+  const seat = (x, u) => {
+    const more = x.u.filter(d => d !== district(u));
+    return [el("h4", null, T.seat(x.ko, x.en), more.length ? el("small", null, T.alsoCovers(more.map(App.name))) : null),
+      el("div", { class: "rows" }, x.r.map(([name, k, v], j) => line(j + 1, name, partyOf(W.names[k]), v, colorOf(W.names[k]), v == null ? T.uncontested : pc(v))))];
+  };
+  const won = (u, i) => { const n = seatsOf(u, i).length; return [el("div", { class: "rows" }, tally(u, i).map(x => line("", partyOf(x.n), null, 100 * x.seats / n, colorOf(x.n), T.seats(x.seats))))]; };
+  /* what we show about place u in election i: constituencies or seats, and the first two on the party lists or among the candidates */
+  const results = (u, i) => [...(votesOf.t.type[i] !== "na_pr" ? [] : [el("h3", { class: "ballot" }, district(u) ? T.seatVote(seatsOf(u, i).length) : T.seatsWon(seatsOf(u, i).length)),
+    ...(district(u) ? seatsOf(u, i).flatMap(x => seat(x, u)) : won(u, i)), el("h3", { class: "ballot" }, T.listVote)]), two(firstTwo(u, i))];
+  /* the same as rows of a download */
+  const rowsOf = (u, j) => {
+    const t = votesOf.t;
+    const row = (vote, covers, rank, candidate, n, value, unit, note) => ({ ...App.place(u), period: T.inTable(t.l[j]), vote, covers, rank, candidate, party: partyOf(n), value: value == null ? null : Math.round(100 * value) / 100, unit, note: note || "", source: App.source("pct_cons") });
+    return (t.type[j] !== "na_pr" ? [] : district(u) ? seatsOf(u, j).flatMap(x => x.r.map(([name, k, v], r) => row(T.seatOne + ": " + T.seat(x.ko, x.en), x.u.map(App.name).join("; "), r + 1, name, W.names[k], v, v == null ? "" : "%", v == null ? T.uncontested : "")))
+      : tally(u, j).map((x, r) => row(T.seatsShort, "", r + 1, "", x.n, x.seats, T.seatUnit)))
+      .concat(firstTwo(u, j).map((x, r) => row(x.n.who ? T.candidates : T.listShort, "", r + 1, x.n.who ? T.person(x.n.who) : "", x.n, x.pct, "%", App.FLAGS[App.flag("pct_cons", u, j)])));
+  };
+  App.votes = { district, firstTwo, seatsOf, tally, partyOf, colorOf, line, results, rowsOf };                /* ask.js uses these too */
+
   function win() {
     const t = votesOf.t, among = App.elections("pct_cons", S.vote), i = S.win, assembly = S.vote === "na_pr", tab = S.table.win, box = $("p-win"), places = [S.u].concat(S.v || []);
     const keep = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
-    /* one line: the rank, the name with the party below it, a bar, and the number */
-    const line = (k, name, small, width, color, text) => el("div", { class: "win" }, el("span", { class: "k" }, k), el("span", null, name, small ? el("small", null, small) : null),
-      el("span", { class: "bar", "aria-hidden": "true" }, width == null ? null : el("i", { style: `width:${width.toFixed(2)}%;background:${color}` })), el("span", { class: "v" }, text));
-    const two = l => el("div", { class: "rows" }, l.map((x, k) => line(k + 1, x.n.who ? T.person(x.n.who) : partyOf(x.n), x.n.who ? partyOf(x.n) : null, x.pct, colorOf(x.n), pc(x.pct))));
-    const seat = (x, u) => {
-      const more = x.u.filter(d => d !== district(u));
-      return [el("h4", null, T.seat(x.ko, x.en), more.length ? el("small", null, T.alsoCovers(more.map(App.name))) : null),
-        el("div", { class: "rows" }, x.r.map(([name, k, v], j) => line(j + 1, name, partyOf(W.names[k]), v, colorOf(W.names[k]), v == null ? T.uncontested : pc(v))))];
-    };
-    const won = u => { const n = seatsOf(u, i).length; return [el("div", { class: "rows" }, tally(u, i).map(x => line("", partyOf(x.n), null, 100 * x.seats / n, colorOf(x.n), T.seats(x.seats))))]; };
-    const place = u => [S.v ? el("h3", { class: "of" }, App.called(u)) : null,
-      ...(!assembly ? [] : [el("h3", { class: "ballot" }, district(u) ? T.seatVote(seatsOf(u, i).length) : T.seatsWon(seatsOf(u, i).length)), ...(district(u) ? seatsOf(u, i).flatMap(x => seat(x, u)) : won(u)), el("h3", { class: "ballot" }, T.listVote)]),
-      two(firstTwo(u, i))].filter(Boolean);
+    const place = u => [S.v ? el("h3", { class: "of" }, App.called(u)) : null, ...results(u, i)].filter(Boolean);
     /* the table has every election of this kind */
     const cell = (n, v, name) => [el("i", { class: "dot", style: "background:" + colorOf(n) }), name || partyOf(n), el("small", null, name ? partyOf(n) + ", " : null, el("span", { class: "nb" }, v))];
     const lines = (u, j) => {
@@ -238,12 +249,7 @@
         el("td", null, k ? "" : App.short("pct_cons", j)), assembly ? el("td", null, what) : null, el("td", null, a), el("td", null, b || "\u2013")))))));
     const part = [...new Set(places.filter(u => (tab ? among : [i]).some(j => App.flag("pct_cons", u, j) === 2)).map(u => partial("pct_cons", u)))];
     const text = [T.winText[S.vote], assembly && places.some(district) ? T.seatText : null, assembly && places.some(u => U[u].level === "province" && !district(u)) ? T.countText : null, T.winColors[S.vote], ...part];
-    const rows = () => places.flatMap(u => among.flatMap(j => {
-      const row = (vote, covers, rank, candidate, n, value, unit, note) => ({ ...App.place(u), period: T.inTable(t.l[j]), vote, covers, rank, candidate, party: partyOf(n), value: value == null ? null : Math.round(100 * value) / 100, unit, note: note || "", source: App.source("pct_cons") });
-      return (!assembly ? [] : district(u) ? seatsOf(u, j).flatMap(x => x.r.map(([name, k, v], r) => row(T.seatOne + ": " + T.seat(x.ko, x.en), x.u.map(App.name).join("; "), r + 1, name, W.names[k], v, v == null ? "" : "%", v == null ? T.uncontested : "")))
-        : tally(u, j).map((x, r) => row(T.seatsShort, "", r + 1, "", x.n, x.seats, T.seatUnit)))
-        .concat(firstTwo(u, j).map((x, r) => row(x.n.who ? T.candidates : T.listShort, "", r + 1, x.n.who ? T.person(x.n.who) : "", x.n, x.pct, "%", App.FLAGS[App.flag("pct_cons", u, j)])));
-    }));
+    const rows = () => places.flatMap(u => among.flatMap(j => rowsOf(u, j)));
     box.replaceChildren(el("div", { class: "chead" }, S.v ? el("h2", null, T.winTitle) : title(T.winIn), toggle("win")),
       el("div", { style: "margin-top:10px" }, typeTabs()),
       ...(tab ? places.map(grid) : [el("div", { class: "tabs", role: "group", "aria-label": T.years }, among.map(j =>

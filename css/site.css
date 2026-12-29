@@ -177,6 +177,19 @@ thead th { position: sticky; top: 0; background: var(--card); box-shadow: inset 
 .row .v { text-align: right; line-height: 1.35; font-variant-numeric: tabular-nums; }
 .row small { display: block; font-size: 12px; line-height: 1.35; color: var(--text-2); }
 #p-browse .hint { font-size: 13px; margin: 4px 0 10px; }
+/* the question box */
+#ask { padding: 16px 20px; } #ask form label { font: 400 20px/1.25 var(--head); letter-spacing: -.01em; } #ask .line { display: flex; gap: 8px; margin-top: 8px; }
+#ask-q { flex: 1; min-width: 0; height: 40px; padding: 4px 16px; background: var(--card); border: 1px solid var(--line-2); border-radius: 9999px; } #ask-q::placeholder { color: var(--text-2); }
+#ask .line .pill { height: 40px; background: var(--soot); border-color: var(--soot); color: #fff; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; } .chips > span { flex: 0 0 auto; margin-right: 4px; font-size: 13px; color: var(--text-2); } #ask-more .chips > span { flex-basis: 100%; }
+.chips button { min-height: 30px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 15px; background: none; font-size: 13px; line-height: 1.45; text-align: left; } .chips button:hover { border-color: var(--ash); } .chips button[aria-pressed="true"] { background: var(--soot); border-color: var(--soot); color: #fff; }
+#ask-answer { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); } #ask-answer > h3 { font-size: 18px; line-height: 1.35; letter-spacing: -.01em; } #ask-answer > h3 > small { display: block; font: 400 12px/1.5 var(--body); letter-spacing: 0; color: var(--text-2); }
+.tag { display: inline-block; margin: 2px 0 2px 8px; padding: 1px 10px; border: 1px solid var(--line-2); border-radius: 9999px; font: 400 12px/1.6 var(--body); letter-spacing: 0; color: var(--text-2); vertical-align: 2px; }
+#ask .lead { margin: 8px 0 6px; font-size: 15px; line-height: 1.55; } #ask .lead .big { margin-top: 0; font-size: 14px; } #ask .lead b { font-weight: 500; } #ask .big b { font-weight: 400; } #ask .big.two { margin-top: 6px; }
+#ask .unused { margin-top: 6px; padding: 6px 12px; background: #fdf4e0; border-radius: 8px; font-size: 13px; } #ask .nation { padding: 8px 0 0; color: var(--text-2); }
+#ask .win { grid-template-columns: 24px minmax(0, 1.1fr) minmax(0, .8fr) minmax(82px, auto); width: 100%; } #ask .win .k { text-align: right; font-variant-numeric: tabular-nums; } #ask button.win { border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; } #ask button.win:hover { background: var(--canvas); }
+#ask h4 { margin: 8px 0 0; font-weight: 500; font-size: 14px; line-height: 1.45; } #ask h4 small { display: block; font-weight: 400; font-size: 12px; color: var(--text-2); } #ask td small { color: var(--text-2); }
+.fold { display: block; margin-top: 10px; font-size: 13px; } .rows.tall { max-height: 420px; overflow: auto; }
 /* who came first and second */
 .ballot { margin: 16px 0 0; font-size: 15px; } #p-win h4 { margin: 8px 0 0; font-weight: 500; font-size: 14px; line-height: 1.45; } #p-win h4 small { display: block; font-weight: 400; font-size: 12px; color: var(--text-2); }
 .win { display: grid; grid-template-columns: 10px minmax(0, 1fr) minmax(0, .8fr) 82px; align-items: center; gap: 10px; padding: 6px 8px; border-bottom: 1px solid var(--line); } .win:last-child { border-bottom: 0; }
@@ -272,7 +285,7 @@ i[data-g] { flex: none; width: 10px; height: 10px; border-radius: 50%; backgroun
   .group .all td { width: auto; padding: 0; border: 0; } .runs { margin-top: 4px; }
   .doc .brand { flex: 1 0 100%; } .doc .top .pill { margin-left: 0; }
   body:not(.doc) .name { flex: 1 1 60%; min-width: 0; } #lang { order: 2; } .top .search { order: 3; flex: 1 1 160px; width: auto; margin: 0; } #about-open { order: 4; margin: 0; } .maptitle { flex-wrap: wrap; }
-  .search input { font-size: 16px; }
+  .search input, #ask-q { font-size: 16px; } #ask { padding: 14px; }
   .controls { gap: 10px 12px; } .grow, .time.pair { flex-basis: 100%; } .time { flex: 1 1 160px; min-width: 160px; }
   .mapcard, .panel > .card { padding: 14px; }
   .zoom { position: static; margin: 6px 8px 0; justify-content: flex-start; }
