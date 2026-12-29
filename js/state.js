@@ -15,6 +15,8 @@
   App.sources = P.sources;
   App.BLOCS = ["pct_cons", "pct_lib", "pct_prog", "pct_third", "pct_other"];
   App.OCCS = ["p_office", "p_serv", "p_sales", "p_prod", "p_elem", "p_farm"];
+  App.AGES = ["p_0019", "p_2029", "p_3039", "p_4049", "p_5059", "p_6069", "p_70"];
+  App.SEXES = ["sex_ratio", "sex_ratio_2039"];
   App.TYPES = T.types;
   App.FLAGS = T.flags;
 
@@ -43,7 +45,8 @@
   };
   App.elections = (m, type) => App.M[m].t.k.map((_, i) => i).filter(i => App.M[m].t.type[i] === type);
   App.isVote = m => App.M[m].t.type != null;
-  App.isOcc = m => App.OCCS.includes(m) || m === "first_occ";
+  /* the two cards with one bar per group, and the measures on the map that set their year */
+  App.inCard = { age: m => App.AGES.includes(m) || App.SEXES.includes(m), occ: m => App.OCCS.includes(m) || m === "first_occ" };
 
   /* the period of measure m closest to position x on the time axis */
   App.nearest = (m, x, among) => {
@@ -132,8 +135,9 @@
     prog:    ["#fdf4e0", "#f8dfa8", "#eebf5c", "#d99a00", "#a57200", "#6b4900"],
     neutral: ["#f3f1ef", "#dedad7", "#bdb7b2", "#968e88", "#6b645f", "#3f3a37"],
     teal:    ["#e4f3ef", "#b9ddd4", "#83c1b3", "#43a08e", "#1f7466", "#123f38"],
-    diverge: ["#5f5751", "#a39a93", "#dfdad6", "#d3e9fa", "#6fbaf2", "#1f78bd"]
+    diverge: ["#5f5751", "#a39a93", "#dfdad6", "#d3e9fa", "#6fbaf2", "#1f78bd"]                /* around 0: gray below, blue above */
   };
+  App.RAMP.split = App.RAMP.diverge;                                                           /* the same colors around 100: gray for more women, blue for more men */
   App.LINE = { turnout: "#2a8c7b", pct_cons: "#cf4a43", pct_lib: "#3398e1", pct_prog: "#d99a00", pct_third: "#78716c", pct_other: "#b5aea9" };
   App.lineColor = m => App.LINE[m] || "#3398e1";
   App.lineOf = g => App.LINE[g] || App.OCC[g];
@@ -154,7 +158,7 @@
   /* ---------- the choice: place u and a second place v to compare it with, measure m (panel), measure mm and period i (map),
      and the earlier period `from` when the map shows a change ---------- */
   const START = "turnout";                                     /* the measure on the map when the page opens */
-  const S = App.S = { u: "00", v: null, m: START, mm: START, i: 0, from: null, theme: App.M[START].theme, vote: "na_pr", occ: App.M.p_prod.t.k.length - 1, table: {} };   /* vote and occ: the tabs of the two lower charts */
+  const S = App.S = { u: "00", v: null, m: START, mm: START, i: 0, from: null, theme: App.M[START].theme, vote: "na_pr", age: App.M.p_70.t.k.length - 1, occ: App.M.p_prod.t.k.length - 1, table: {} };   /* vote, age and occ: the tabs of the three lower cards */
   const listeners = [];
   App.on = f => listeners.push(f);
   const emit = what => listeners.forEach(f => f(what));
@@ -170,10 +174,10 @@
     return App.nearest(m, x, App.isVote(m) ? App.elections(m, S.vote) : null);
   };
 
-  /* the tabs of the two lower charts follow the map */
+  /* the tabs of the lower cards follow the map */
   function follow() {
     if (App.isVote(S.mm)) S.vote = App.M[S.mm].t.type[S.i];
-    if (App.isOcc(S.mm)) S.occ = S.i;
+    for (const card in App.inCard) if (App.inCard[card](S.mm)) S[card] = S.i;
   }
 
   /* a map of change needs an earlier period that we can compare with S.i. Without one, the map goes back to one period. */
@@ -222,9 +226,9 @@
     S.vote = type;
     if (App.isVote(S.mm)) { S.i = App.defaultPeriod(S.mm); settle(); save(); emit("period"); } else emit("vote");
   };
-  App.setOcc = i => {
-    if (i === S.occ) return;
-    if (App.isOcc(S.mm)) App.setPeriod(i); else { S.occ = i; emit("occ"); }
+  App.setCard = (card, i) => {
+    if (i === S[card]) return;
+    if (App.inCard[card](S.mm)) App.setPeriod(i); else { S[card] = i; emit(card); }
   };
   App.setTheme = t => { S.theme = t; emit("theme"); };
 

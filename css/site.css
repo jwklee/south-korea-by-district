@@ -188,6 +188,7 @@ thead th { position: sticky; top: 0; background: var(--card); box-shadow: inset 
 .occ > span > small { display: block; font-size: 12px; line-height: 1.35; color: var(--text-2); }
 .occ .v { text-align: right; line-height: 1.35; font-variant-numeric: tabular-nums; }
 .occ .v small { display: block; font-size: 12px; color: var(--text-2); }
+.rows.more { margin-top: 14px; border-top: 1px solid var(--line); }
 .kbar { width: 18px; height: 10px; border-radius: 0 3px 3px 0; background: var(--blue); } .kmark { width: 2px; height: 14px; background: var(--ink); } .kmark.v2 { background: #6a2cc4; }
 .foot { font-size: 12px; line-height: 1.6; color: var(--text-2); padding: 4px 2px; }
 

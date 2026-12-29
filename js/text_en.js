@@ -68,12 +68,12 @@
     compare: "Compare with another place", compareWith: "Compare with", comparedWith: "Compared with", comparePlaces: "Places to compare",
     comparePlaceholder: "Search: 울산 동구 or Ulsan", cancel: "Cancel", change: "Change", remove: "Remove",
     asChart: "Show as chart", asTable: "Show as table",
-    kindOfElection: "Kind of election", censusYear: "Census year", themes: "Themes",
+    kindOfElection: "Kind of election", censusYear: "Census year", years: "Year", themes: "Themes",
     download: "Download these numbers (CSV)",
     source: x => `Source: ${x}. `,
     partyLink: "See which parties are in each group",
     /* the titles of the cards: what stands before and after the name of the place */
-    votesIn: ["Votes in ", " by party group"], occIn: ["Occupations of residents in ", ""], allFor: ["All measures for ", ""],
+    votesIn: ["Votes in ", " by party group"], ageIn: ["Age and sex of residents in ", ""], occIn: ["Occupations of residents in ", ""], allFor: ["All measures for ", ""],
     hollow: "Hollow dots (marked * in the table) are imprecise estimates: the relative standard error is 25% or more.",
     divided: "The commission counted some votes only for a constituency that covers parts of two or more districts. We divided these votes in proportion to the votes counted in each district's own neighborhoods (marked * in the table).",
     partialProvince: "Before July 2012, the numbers do not match the area that this province has today, because the government moved land between 공주시 (Gongju-si), 청주시 (Cheongju-si) and 세종 (Sejong).",
@@ -92,6 +92,9 @@
     votesLabel: (place, type) => `Votes by party group in ${place}, ${type} elections. Use the arrow keys to move through the elections, or show the table.`,
     votesOnMap: "Show on the map which group came first in each district",
     occOnMap: "Show on the map which group is the most common in each district",
+    ageText: (table, later) => "Percent of all registered residents. Foreign residents register separately and are not included. "
+      + (table ? "The last two rows are numbers of men per 100 women, so a number above 100 means more men than women."
+        : `Click an age group to see its trend and ${later ? "to see on the map where its share grew and where it shrank" : "to put it on the map"}. The last two rows are numbers of men per 100 women, so a number above 100 means more men than women.`),
     occText: (table, rest, later) => "Percent of the employed residents, counted where they live. We leave out a group of others" + (table ? ", who are probably mostly soldiers."
       : ` (${rest}% here), who are probably mostly soldiers. Click a group to see its trend and ${later ? "to see on the map where it grew and where it shrank" : "to put it on the map"}.`),
     upIn: n => "up in " + n + " of 229 districts",

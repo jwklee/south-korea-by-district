@@ -66,12 +66,12 @@
     compare: "다른 지역과 비교", compareWith: "비교할 지역", comparedWith: "비교 대상", comparePlaces: "비교할 지역 목록",
     comparePlaceholder: "검색: 울산 동구", cancel: "취소", change: "변경", remove: "비교 해제",
     asChart: "차트로 보기", asTable: "표로 보기",
-    kindOfElection: "선거 종류", censusYear: "조사 연도", themes: "주제",
+    kindOfElection: "선거 종류", censusYear: "조사 연도", years: "연도", themes: "주제",
     download: "데이터 다운로드(CSV)",
     source: x => `출처: ${x}. `,
     partyLink: "계열별 정당 목록 보기",
     /* the titles of the cards: what stands before and after the name of the place */
-    votesIn: ["", " 정당 계열별 득표율"], occIn: ["", " 직업별 취업자 비율"], allFor: ["", " 전체 지표"],
+    votesIn: ["", " 정당 계열별 득표율"], ageIn: ["", " 연령별 인구 비율과 성비"], occIn: ["", " 직업별 취업자 비율"], allFor: ["", " 전체 지표"],
     hollow: "속이 빈 점(표 보기에서는 *)은 오차가 큰 추정치입니다(상대표준오차 25% 이상).",
     divided: "일부 투표는 둘 이상의 시군구에 걸친 선거구 단위로만 집계되었습니다. 이 투표수는 각 시군구의 읍면동에서 집계된 투표수에 비례해 배분했습니다(표 보기에서는 *로 표시).",
     partialProvince: "2012년 7월 세종특별자치시가 출범하면서 공주시, 청주시, 세종시 사이의 행정구역이 조정되었습니다. 그 이전의 수치는 현재 시도의 구역과 일치하지 않습니다.",
@@ -90,6 +90,8 @@
     votesLabel: (place, type) => `${place} 정당 계열별 득표율, ${type}. 화살표 키로 선거를 이동할 수 있으며, 표로도 볼 수 있습니다.`,
     votesOnMap: "시군구별 득표 1위 정당 계열을 지도에서 보기",
     occOnMap: "시군구별로 취업자가 가장 많은 직업군을 지도에서 보기",
+    ageText: (table, later) => "주민등록인구 중 비율(%)이며, 외국인은 포함하지 않습니다. "
+      + (table ? "" : `연령대를 클릭하면 변화 추이와 시군구별 ${later ? "증감 " : ""}지도를 볼 수 있습니다. `) + "성비는 여성 100명당 남성 수로, 100보다 크면 남성이 더 많다는 뜻입니다.",
     occText: (table, rest, later) => "거주지 기준 취업자 중 비율(%)입니다. " + (table ? "그 밖의 직업은 제외했으며, 대부분 군인으로 추정됩니다."
       : `그 밖의 직업(${rest}%)은 제외했으며, 대부분 군인으로 추정됩니다. 직업군을 클릭하면 변화 추이와 시군구별 ${later ? "증감 " : ""}지도를 볼 수 있습니다.`),
     upIn: n => "229개 시군구 중 " + n + "곳 증가",
@@ -137,6 +139,7 @@
       ["theme", "label", "tile", "desc", "note", "where", "agency"].forEach(k => { m[k] = m[k] && ko(m[k]); });
       (m.cuts || []).forEach(c => { c.text = ko(c.text); });
       m.t.l = m.t.l.map(period);
+      if (m.suffix === "points") m.suffix = T.points;
       /* Korean readers count pay in 만원 (10,000 won), not in million won */
       if (m.suffix === "million won") {
         Object.assign(m, { suffix: "만원", dec: 0, times: 100, breaks: m.breaks.map(b => b * 100) });

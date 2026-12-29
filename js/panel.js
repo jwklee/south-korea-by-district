@@ -1,4 +1,4 @@
-/* The panel on the right: name, six numbers, the chart, the votes, the occupations, and all measures by theme.
+/* The panel on the right: name, six numbers, the chart, the votes, age and sex, the occupations, and all measures by theme.
    Everything in it is about the chosen place, or about the whole country until someone chooses one.
    A visitor can choose a second place, whose numbers then stand next to those of the first one. */
 (function () {
@@ -79,7 +79,7 @@
   const table = (labels, cols, fmt) => el("div", { class: "scroll" }, el("table", null,
     el("thead", null, el("tr", null, el("th", null, ""), cols.map(c => el("th", { class: "n" }, c.name.split(" ").flatMap((w, i) => [i ? " " : null, el("span", { class: "nb" }, w)]))))),
     el("tbody", null, labels.map((l, i) => el("tr", null, el("td", null, T.rowName(l)), cols.map(c => el("td", { class: "n" }, c.y[i] == null ? "\u2013" : fmt(c.y[i]) + (c.note && c.note(i) ? " *" : ""))))).reverse())));
-  const toggle = id => el("button", { type: "button", class: "pill small", onclick: () => { S.table[id] = !S.table[id]; ({ chart, occ, votes })[id](); const b = $("p-" + id).querySelector(".chead .pill"); if (b) b.focus({ preventScroll: true }); } }, S.table[id] ? T.asChart : T.asTable);
+  const toggle = id => el("button", { type: "button", class: "pill small", onclick: () => { S.table[id] = !S.table[id]; ({ chart, votes, age, occ })[id](); const b = $("p-" + id).querySelector(".chead .pill"); if (b) b.focus({ preventScroll: true }); } }, S.table[id] ? T.asChart : T.asTable);
   const typeTabs = () => el("div", { class: "tabs", role: "group", "aria-label": T.kindOfElection }, Object.entries(App.TYPES).map(([k, n]) =>
     el("button", { type: "button", "aria-pressed": String(S.vote === k), onclick: () => App.setVote(k) }, n)));
 
@@ -192,40 +192,50 @@
       pick: k => { if (App.isVote(S.mm)) App.setPeriod(among[k]); } }));
   }
 
-  /* ---------- residents by occupation: one bar per group, with a mark for the whole country or for the second place ---------- */
-  function occ() {
-    const box = $("p-occ"), keep = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
-    const t = M.p_prod.t, i = S.occ, other = S.v || (S.u !== "00" ? "00" : null), places = [S.u].concat(S.v || []);
-    const top = Math.max(...App.OCCS.flatMap(m => [S.u, "00"].concat(S.v || []).flatMap(u => App.series(m, u))));   /* one scale for all years, so that the bars can be compared between the tabs */
+  /* ---------- two cards with one bar per group, and a mark for the whole country or for the second place:
+     residents by age (with two more rows: men per 100 women), and residents by occupation ---------- */
+  const CARDS = {
+    age: { of: App.AGES, more: App.SEXES, name: m => M[m].tile, title: T.ageIn, tabs: T.years, text: (tab, rest, later) => T.ageText(tab, later), file: "age-and-sex" },
+    occ: { of: App.OCCS, more: [], name: m => M[m].label, title: T.occIn, tabs: T.censusYear, text: T.occText, map: [T.occOnMap, "first_occ"], file: "occupations" }
+  };
+  function card(id) {
+    const c = CARDS[id], one = c.of[0], box = $("p-" + id), keep = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+    const t = M[one].t, i = S[id], end = t.k.length - 1, other = S.v || (S.u !== "00" ? "00" : null), places = [S.u].concat(S.v || []);
+    const years = t.k.map((_, j) => j).filter(j => !j || j === end || j === i || t.k[j] % 5 === 0);                 /* the first and the last year, and every fifth: 2008, 2010, 2015 ... */
+    const top = Math.max(...c.of.flatMap(m => [S.u, "00"].concat(S.v || []).flatMap(u => App.series(m, u))));       /* one scale for all years, so that the bars can be compared between the tabs */
     const at = v => (100 * v / top).toFixed(2) + "%";
-    /* the change since the first census: "+5.1 points since 2005", and for the whole country also in how many districts */
+    /* the change since the first year: "+5.1 points since 2005", and for the whole country also in how many districts */
     const since = m => {
       if (!i) return null;
       const up = App.districts.filter(d => App.change(m, d.id, 0, i) > 0).length;
       return [el("small", null, T.since(App.fmtChange(m, App.change(m, S.u, 0, i)), t.l[0])), S.u === "00" ? el("small", null, T.upIn(up)) : null];
     };
-    const rows = App.OCCS.map(m => el("button", { type: "button", class: "occ", "data-k": m, "aria-pressed": String(S.m === m), onclick: () => showChart(m, S.occ, S.occ ? 0 : null) },
-      el("span", null, M[m].label, since(m)),
+    const number = m => el("span", { class: "v" }, App.fmt(m, App.value(m, S.u, i)), other ? beside(App.compare(m, i)) : null);
+    const rows = c.of.map(m => el("button", { type: "button", class: "occ", "data-k": m, "aria-pressed": String(S.m === m), onclick: () => showChart(m, i, i ? 0 : null) },
+      el("span", null, c.name(m), since(m)),
       el("span", { class: "bar", "aria-hidden": "true" }, el("i", { style: "width:" + at(App.value(m, S.u, i)) }), other ? el("b", { class: S.v ? "v2" : null, style: "left:" + at(App.value(m, other, i)) }) : null),
-      el("span", { class: "v" }, App.fmt(m, App.value(m, S.u, i)), other ? beside(App.compare(m, i)) : null)));
+      number(m)));
+    const more = c.more.map(m => el("button", { type: "button", class: "row", "data-k": m, "aria-pressed": String(S.m === m), onclick: () => showChart(m, i, null) },
+      el("span", null, c.name(m), since(m)), App.spark(m, S.u), number(m)));
     /* groups down, years across, so that the table fits on a phone */
     const grid = u => el("div", { class: "scroll whole" }, el("table", null,
-      el("thead", null, el("tr", null, el("th", null, S.v ? App.called(u) : ""), t.l.map(l => el("th", { class: "n" }, l)))),
-      el("tbody", null, App.OCCS.map(m => el("tr", null, el("td", { class: "wrap" }, M[m].label), App.series(m, u).map(v => el("td", { class: "n" }, App.fmt(m, v))))))));
-    const rest = Math.max(0, 100 - App.OCCS.reduce((s, m) => s + App.value(m, S.u, i), 0)), tab = S.table.occ;
-    const part = [...new Set(places.filter(u => App.flag("p_prod", u, tab || i ? 0 : i) === 2).map(u => partial("p_prod", u)))];
-    const text = [el("p", null, T.occText(tab, App.num(rest, 1), i > 0)),
-      showMap(T.occOnMap, "first_occ", i),
-      ...App.cuts("p_prod", 0, tab ? t.k.length - 1 : i).map(x => el("p", null, x)), ...part.map(x => el("p", null, x)),
-      source("p_prod", () => App.save(`occupations_${files()}`, places.concat(S.v || S.u === "00" ? [] : "00").flatMap(u => t.k.flatMap((_, j) => App.OCCS.map(m => App.number(m, u, j))))))];
-    box.replaceChildren(...[el("div", { class: "chead" }, title(T.occIn), toggle("occ")),
-      tab ? null : el("div", { class: "tabs", style: "margin-top:10px", role: "group", "aria-label": T.censusYear }, t.l.map((l, k) =>
-        el("button", { type: "button", "data-k": "y:" + k, "aria-pressed": String(k === i), onclick: () => App.setOcc(k) }, l))),
+      el("thead", null, el("tr", null, el("th", null, S.v ? App.called(u) : ""), years.map(j => el("th", { class: "n" }, t.l[j])))),
+      el("tbody", null, c.of.concat(c.more).map(m => el("tr", null, el("td", { class: "wrap" }, c.name(m)), years.map(j => el("td", { class: "n" }, App.fmt(m, App.value(m, u, j)))))))));
+    const rest = Math.max(0, 100 - c.of.reduce((s, m) => s + App.value(m, S.u, i), 0)), tab = S.table[id];
+    const part = [...new Set(places.filter(u => App.flag(one, u, tab || i ? 0 : i) === 2).map(u => partial(one, u)))];
+    const text = [el("p", null, c.text(tab, App.num(rest, 1), i > 0)),
+      c.map ? showMap(...c.map, i) : null,
+      ...App.cuts(one, 0, tab ? end : i).map(x => el("p", null, x)), ...part.map(x => el("p", null, x)),
+      source(one, () => App.save(`${c.file}_${files()}`, places.concat(S.v || S.u === "00" ? [] : "00").flatMap(u => t.k.flatMap((_, j) => c.of.concat(c.more).map(m => App.number(m, u, j))))))];
+    box.replaceChildren(...[el("div", { class: "chead" }, title(c.title), toggle(id)),
+      tab ? null : el("div", { class: "tabs", style: "margin-top:10px", role: "group", "aria-label": c.tabs }, years.map(j =>
+        el("button", { type: "button", "data-k": "y:" + j, "aria-pressed": String(j === i), onclick: () => App.setCard(id, j) }, t.l[j]))),
       tab || !other ? null : el("ul", { class: "keys" }, el("li", null, el("i", { class: "kbar" }), App.called(S.u)), el("li", null, el("i", { class: "kmark" + (S.v ? " v2" : "") }), App.called(other))),
-      ...(tab ? places.map(grid) : [el("div", { class: "rows" }, rows)]),
+      ...(tab ? places.map(grid) : [el("div", { class: "rows" }, rows), more.length ? el("div", { class: "rows more" }, more) : null]),
       el("div", { class: "txt" }, text.filter(Boolean))].filter(Boolean));
     if (keep) { const b = [...box.querySelectorAll("[data-k]")].find(x => x.dataset.k === keep); if (b) b.focus({ preventScroll: true }); }
   }
+  const age = () => card("age"), occ = () => card("occ");
 
   /* ---------- all measures, by theme ---------- */
   function browse() {
@@ -256,13 +266,13 @@
   if (/^http/.test(location.protocol)) $("cite").append(T.cited(location.origin + location.pathname.replace(/index\.html$/, ""), new Date()));
 
   /* ---------- keep in step ---------- */
-  const all = () => { head(); tiles(); chart(); votes(); occ(); browse(); };
+  const all = () => { head(); tiles(); chart(); votes(); age(); occ(); browse(); };
   App.on(what => {
     if (["place", "second", "all"].includes(what)) { if (what !== "second") asking = false; all(); if (what === "place") $("panel").scrollTop = 0; }
-    else if (what === "measure") { tiles(); chart(); browse(); occ(); votes(); }
-    else if (what === "period") { chart(); browse(); occ(); votes(); }
+    else if (what === "measure") { tiles(); chart(); browse(); age(); occ(); votes(); }
+    else if (what === "period") { chart(); browse(); age(); occ(); votes(); }
     else if (what === "vote") { chart(); browse(); votes(); }
-    else if (what === "occ") occ();
+    else if (CARDS[what]) card(what);
     else if (what === "theme") browse();
   });
   all();
