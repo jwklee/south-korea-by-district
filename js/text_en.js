@@ -121,6 +121,7 @@
       title: "Ask a question", go: "Ask", clear: "Clear", placeholder: "Type a question about a place, an election or a topic", more: "Try one of these:",
       hint: "The answers come only from the numbers on this site. Your question stays in your browser: the site does not send it anywhere. You can ask in English or in Korean.",
       examples: ["Which districts lost the most residents since 2010?", "Who won in 춘천 in the 2022 presidential election?", "Compare the share of older residents in 부산 and 인천", "What stands out in 관악구?"],
+      copy: "Copy link", copied: "Link copied", linkLabel: "Link to this answer", enlarge: "Enlarge", narrow: "Back to the map",
       showing: "Showing",
       place: (label, place) => label + ", " + place,
       within: names => "Only " + names,

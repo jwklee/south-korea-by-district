@@ -207,7 +207,7 @@
   }));
 
   const view = l => {
-    $("mapbox").hidden = l; $("legend").hidden = l; $("listbox").hidden = !l;
+    App.wide(false); $("mapbox").hidden = l; $("legend").hidden = l; $("listbox").hidden = !l;
     $("view-map").setAttribute("aria-pressed", String(!l)); $("view-list").setAttribute("aria-pressed", String(l));
     if (l) list(); else set(v);
   };

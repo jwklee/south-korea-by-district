@@ -233,17 +233,18 @@
   App.setTheme = t => { S.theme = t; emit("theme"); };
 
   /* ---------- the address: #u=48310&m=p_65&y=2025 (v=... for a second place, map=... when the map shows another measure,
-     from=... when it shows a change) ---------- */
+     from=... when it shows a change). The question in the box comes last: ask.js writes it into S.ask. ---------- */
   function hash() {
     const o = ["u=" + S.u]; if (S.v) o.push("v=" + S.v); o.push("m=" + S.m); if (S.mm !== S.m) o.push("map=" + S.mm);
     if (S.from != null) o.push("from=" + App.M[S.mm].t.k[S.from]);
-    return "#" + o.concat("y=" + App.M[S.mm].t.k[S.i]).join("&");
+    return "#" + o.concat("y=" + App.M[S.mm].t.k[S.i], S.ask || []).join("&");
   }
   /* the button for the other language opens the same view there */
   const lang = document.getElementById("lang"), other = lang.getAttribute("href").replace(/index\.html$/, m => /^http/.test(location.protocol) ? "" : m);
   const follows = h => { lang.href = other + h; };
+  let busy = false;
   function save(push) {
-    const h = hash(); follows(h); if (h === location.hash) return;
+    if (busy) return; const h = hash(); follows(h); if (h === location.hash) return;
     try { history[push ? "pushState" : "replaceState"](null, "", h); } catch (e) { /* some browsers forbid this for files on disk */ }
   }
   function load() {
@@ -264,6 +265,15 @@
   load();
   const reload = () => { load(); emit("all"); };
   window.addEventListener("popstate", reload);
+  /* An answer of the question box changes the place, the measure and the year at once: the address changes only when all is done.
+     App.step: the visitor asked something, so the button "back" of the browser leads to the view before.
+     App.replay: the question came with the address. If the address has a view too, we go back to that view after the answer. */
+  const together = f => { busy = true; try { f(); } finally { busy = false; } };
+  App.step = f => { together(f); save(true); };
+  App.replay = f => { together(f); if (/[#&][um]=/.test(location.hash)) reload(); save(); };
+  App.link = () => location.href.replace(/[?#].*$/, "") + hash();
+  /* the answer of the question box fills the window, or the map is back */
+  App.wide = on => { if (on !== document.body.classList.contains("wide")) { document.body.classList.toggle("wide", on); emit("wide"); } };
 
   /* ---------- small helpers ---------- */
   App.el = (tag, attrs, ...kids) => {

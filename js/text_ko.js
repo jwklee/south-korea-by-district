@@ -118,6 +118,7 @@
       title: "질문하기", go: "질문", clear: "지우기", placeholder: "지역, 선거, 통계에 대한 질문 입력", more: "질문 예시:",
       hint: "답변은 이 사이트에 있는 통계만으로 만들어집니다. 입력한 질문은 외부로 전송되지 않습니다. 한국어와 영어로 질문할 수 있습니다.",
       examples: ["2010년 이후 인구가 가장 많이 줄어든 시군구는?", "2022년 대선에서 춘천 1위는 누구?", "부산과 인천 고령화율 비교", "관악구의 특징은?"],
+      copy: "링크 복사", copied: "복사 완료", linkLabel: "이 답변의 링크", enlarge: "크게 보기", narrow: "지도로 돌아가기",
       showing: "표시 내용",
       place: (label, place) => place + " " + label,
       within: names => names + " 내 비교",

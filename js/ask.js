@@ -60,7 +60,7 @@
   const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twenty: 20 };
   const TIMES = { 천만: 1e7, 백만: 1e6, 십만: 1e5, 만: 1e4, 천: 1e3, 억: 1e8, million: 1e6, thousand: 1e3, billion: 1e9, m: 1e6, k: 1e3 };
 
-  function read(raw) {
+  function read(raw, asked) {                                   /* asked: the year of the question, for "last year" */
     if (!words) build();
     let s = tidy(raw); const whole = s, p = { raw, m: [], sets: [], places: [], parties: [], persons: [], absent: [], f: {}, unused: [] };
     const cut = (a, b) => { s = s.slice(0, a) + GAP.repeat(b - a) + s.slice(b); };
@@ -82,7 +82,7 @@
       if (m && !(!m[3] && !m[4] && ["20", "65", "70", "300"].includes(m[2]))) { limit(op(m[1]), m[2], m[3], m[4]); cut(m.index, m.index + m[0].length); } }
 
     /* time */
-    const Y = "(19\\d\\d|20[0-2]\\d)", now = new Date().getFullYear();
+    const Y = "(19\\d\\d|20[0-2]\\d)", now = asked || new Date().getFullYear();
     take(new RegExp(Y + "\\s*년?~\\s*" + Y + "\\s*년?"), m => { years.push(+m[1], +m[2]); });
     take(new RegExp("(?:ever )?(?:since|after|compared (?:to|with)|than(?: in)?|from)\\s+" + Y), m => { p.from = +m[1]; });
     take(new RegExp(Y + "\\s*년?도?\\s*(?:이후|이래|부터|에\\s*비해서?|대비|보다|과\\s*비교해?서?|와\\s*비교해?서?)"), m => { p.from = +m[1]; });
@@ -91,7 +91,7 @@
     take(/(?:over |in |during )?(?:the )?(?:last|past|previous)\s+(\d{1,2}|one|two|three|five|ten|twenty)\s+years/, m => span(m[1])); take(/(\d{1,2}|one|two|three|five|ten|twenty)\s+years\s+ago/, m => span(m[1])); take(/(?:over |in |during )?(?:the )?(?:last|past) decade|a decade ago/, () => span(10));
     take(new RegExp("(?<!\\d)" + Y + "(?!\\d)(?!\\s*(?:세대|청년|인구))\\s*(?:년도|년)?"), m => { years.push(+m[1]); });
     take(/(?<!\d)(0\d|1\d|2[0-6])\s*년(?:도)?(?!\s*(?:간|동안|전))/, m => { years.push(2000 + +m[1]); });
-    take(/재작년/, () => { years.push(now - 2); }); take(/작년|지난해|last year/, () => { years.push(now - 1); });
+    take(/재작년/, () => { years.push(now - 2); p.now = now; }); take(/작년|지난해|last year/, () => { years.push(now - 1); p.now = now; });
     const ys = uniq(years).sort(); if (ys.length > 1) { p.from = ys[0]; p.to = last(ys); } else if (ys.length) { if (p.from != null && ys[0] > p.from) p.to = ys[0]; else if (p.from == null) p.year = ys[0]; }
 
     /* all other words: the longest first, so that "여성 고용률" wins over "고용률" */
@@ -117,7 +117,8 @@
     /* measures; "people" and "jobs" say little next to another measure */
     const ms = all("measure"), JOBS = ["p_mfg", "p_ship", "p_auto", "p_constr", "p_hotel", "p_info", "p_health", "p_300"].concat(App.OCCS), other = m => ms.some(h => h.data.m !== m);
     const topic = p.sets.length || p.absent.length || p.parties.length || p.persons.length || p.type || p.f.winner;
-    const beside = h => ms.some(x => x.data.m !== h.data.m && !whole.slice(Math.min(x.b, h.b), Math.max(x.a, h.a)).trim());      /* "oldest population" */
+    const listed = (x, y) => new RegExp([x, y].map(h => esc(h.text).replace(/ /g, "[\\s-]*")).join("\\s*[,·&/]\\s*"), "i").test(raw.normalize("NFC"));      /* "population, jobs": two measures */
+    const beside = h => ms.some(x => x.data.m !== h.data.m && !whole.slice(Math.min(x.b, h.b), Math.max(x.a, h.a)).trim() && !(x.a < h.a ? listed(x, h) : listed(h, x)));      /* "oldest population" */
     ms.forEach(h => {
       const { m } = h.data, next = whole.slice(h.b).trim(); if (m === "pop" && beside(h)) return;
       if (m === "pop" && (/people|residents|inhabitants|주민|거주자|사는/.test(h.text) ? other(m) || topic : other(m) && (/^(중|가운데|의|대비|비율|비중|에서)/.test(next) || /(of|in) (the )?$/.test(whole.slice(0, h.a))))) return;
@@ -132,7 +133,7 @@
       const mine = parent && x.ids.filter(d => U[d].p === parent.ids[0]); if (mine && mine.length === 1) { x.ids = mine; if (parent.text) parent.drop = true; } });
     const kept = pl.filter(x => !x.drop && !(x.ids.length === 1 && U[x.ids[0]].level === "province" && !all("compare").length && pl.some(y => y !== x && y.ids.length === 1 && U[y.ids[0]].p === x.ids[0])));
     p.places = kept.filter((x, i) => kept.findIndex(y => y.ids.join() === x.ids.join()) === i).map(x => x.ids);
-    if (all("here").length && S.u !== "00" && !p.places.length) p.places.push([S.u]);
+    if (all("here").length && S.u !== "00" && !p.places.length) { p.places.push([S.u]); leaned = true; }
     p.nation = all("nation").length > 0 && !(p.places.length && /몇\s*위|몇\s*번째|순위|rank/.test(whole));      /* "전국 몇 위": the rank among all districts, not a comparison with the country */
 
     /* a number that is left over: "top 5" */
@@ -160,7 +161,7 @@
     const women = p.m.find(x => x.m === "emp_rate_f"), men = p.m.find(x => x.m === "emp_rate_m"); if (women && men && p.f.compare) p.m = [{ m: "emp_gap", also: ["emp_rate_f", "emp_rate_m"], lean: 0 }];
     const flat = p.m.find(x => x.m === "p_apt"); if (flat && /비싼|비싸|싼|저렴|expensive|cheap|afford|buy|cost/.test(whole)) Object.assign(flat, { m: "apt_index", also: ["p_apt"] });
     if (!p.m.length && !p.sets.length && !p.parties.length && !p.persons.length && !p.type && !p.absent.length && p.change && (p.f.where || p.f.count || all("place").length)) p.m.push({ m: "pop", also: [], lean: 0 });      /* "Which districts are shrinking?" */
-    p.linked = p.m.length > 1 && !ms.slice(1).some((h, k) => /^\s*(와|과|랑|이랑|하고|및|,|and|및)\s*(?:the\s+)?$/.test(whole.slice(ms[k].b, h.a)));   /* two measures without "and" between them */
+    p.linked = p.m.length > 1 && !ms.slice(1).some((h, k) => /^\s*(와|과|랑|이랑|하고|및|and)\s*(?:the\s+)?$/.test(whole.slice(ms[k].b, h.a)) || listed(ms[k], h));   /* two measures without "and" between them */
     p.follow = /^(그럼|그러면|그렇다면|what about|how about|and )/.test(whole);
     return p;
   }
@@ -206,17 +207,19 @@
   const P = x => el("p", null, x);
   const go = (text, act, on) => el("button", { type: "button", "aria-pressed": on ? "true" : null, onclick: act }, text);
   const chips = (label, list) => list.length ? el("div", { class: "chips" }, label ? el("span", null, label) : null, list) : null;
-  const key = (p, change) => ({ ...p, unused: [], ...change });
-  const openPlace = u => { App.setPlace(u); App.reveal(u); };
-  /* a list of places with bars; a click opens the place. Long lists are folded. */
+  const wide = () => document.body.classList.contains("wide"), openPlace = u => { App.wide(false); App.setPlace(u); App.reveal(u); };
+  /* a list of places with bars; a click opens the place. Long lists are folded, and in the large view they have two columns. */
   function bars(items, o) {
-    const most = Math.max(...items.map(x => Math.abs(x.v)), 1e-9), box = el("div", { class: "rows" }), first = o.n || 10; let open = false;
-    const draw = () => box.replaceChildren(...(open ? items : items.slice(0, first)).map(x => el("button", { type: "button", class: "win", onclick: () => openPlace(x.u) },
-      el("span", { class: "k" }, o.rank === false ? "" : String(x.r)), el("span", null, App.name(x.u), App.where(x.u) ? el("small", null, App.where(x.u)) : null),
-      el("span", { class: "bar", "aria-hidden": "true" }, el("i", { style: `width:${(100 * Math.abs(x.v) / most).toFixed(2)}%;background:${o.color(x)}` })), el("span", { class: "v" }, x.text, x.small ? el("small", null, x.small) : null))));
-    draw(); if (items.length <= first || o.n) return [box];
-    const b = el("button", { type: "button", class: "link fold", onclick: () => { open = !open; draw(); b.textContent = open ? A.fewer : A.showAll(items.length); } }, A.showAll(items.length));
-    return [box, b];
+    const most = Math.max(...items.map(x => Math.abs(x.v)), 1e-9), box = el("div", { class: "rows" }); let open = false, was = null;
+    const b = el("button", { type: "button", class: "link fold", onclick: () => { open = !open; draw(); } });
+    function draw() {
+      was = wide(); const first = o.n || (was ? 30 : 10), now = open ? items : items.slice(0, first);
+      box.replaceChildren(...now.map(x => el("button", { type: "button", class: "win", onclick: () => openPlace(x.u) },
+        el("span", { class: "k" }, o.rank === false ? "" : String(x.r)), el("span", null, App.name(x.u), App.where(x.u) ? el("small", null, App.where(x.u)) : null),
+        el("span", { class: "bar", "aria-hidden": "true" }, el("i", { style: `width:${(100 * Math.abs(x.v) / most).toFixed(2)}%;background:${o.color(x)}` })), el("span", { class: "v" }, x.text, x.small ? el("small", null, x.small) : null))));
+      box.classList.toggle("halves", was && now.length > 10); b.hidden = items.length <= first; b.textContent = open ? A.fewer : A.showAll(items.length);
+    }
+    draw(); draws.push(() => { if (was !== wide()) draw(); }); return [box, b];
   }
   /* a line chart for some places, drawn once the answer is on the page */
   const tones = m => { const a = [App.lineColor(m), App.SECOND, "#d99a00", "#2a8c7b", "#cf4a43", "#3398e1", "#78716c"]; return uniq(a); };
@@ -226,7 +229,7 @@
     if (!App.isCount(m) && !us.includes("00")) { const r = take("00") ? "00" : take("median") ? "median" : null; if (r) lines.push({ name: App.name(r), color: "#6b645f", width: 1.5, dash: "5 4", y: take(r) }); }
     const ok = lines.filter(l => l.y.some(v => v != null)); if (!ok.length || among.length < 2) return [];
     const plot = el("div", { class: "chart" });
-    draws.push(() => App.lineChart(plot, { x: among.map(j => t.x[j]), labels: among.map(j => t.l[j]), lines: ok, suffix: M[m].suffix, fmt: x => App.fmt(m, x), at: among.indexOf(i), from: from == null ? null : among.indexOf(from), zero: M[m].ramp === "diverge", ticks: vote || among.length <= 7 ? "each" : null, height: 200,
+    draws.push(() => App.lineChart(plot, { x: among.map(j => t.x[j]), labels: among.map(j => t.l[j]), lines: ok, suffix: M[m].suffix, fmt: x => App.fmt(m, x), at: among.indexOf(i), from: from == null ? null : among.indexOf(from), zero: M[m].ramp === "diverge", ticks: vote || among.length <= 7 ? "each" : null, height: wide() ? 340 : 200,
       label: T.chartLabel(M[m].label, t.l[among[0]], t.l[last(among)], ok.map(l => l.name).join(", "), null) }));
     return [el("ul", { class: "keys" }, ok.map(l => el("li", null, App.key(l.color, l.dash), l.name))), plot];
   }
@@ -349,14 +352,14 @@
     show({ u, m: ms[0], i: M[ms[0]].map ? newest(ms[0], u, p) : undefined });
     return say({ title: title || A.overview(place(u)), body: [el("div", { class: "rows" }, ms.filter(m => App.series(m, u) && App.lastIndex(m, u) >= 0).map(m => {
       const i = newest(m, u, p), r = m === "apt_index" ? null : rank(m, u, i);
-      return el("button", { type: "button", class: "row", onclick: () => answer(key(p, { m: [{ m, also: [], lean: 0 }], sets: [], places: [[u]], f: {} })) }, el("span", null, M[m].label, el("small", null, M[m].t.l[i])), App.spark(m, u, App.isVote(m) ? App.elections(m, M[m].t.type[i]) : null),
-        el("span", { class: "v" }, App.fmt(m, App.value(m, u, i)), r ? el("small", null, A.rankOf(r[0], r[1])) : null)); }))], notes: notes || [], p, more: ranks ? [] : [u !== "00" ? go(A.standout(App.name(u)), () => answer(key(p, { m: [], sets: [], places: [[u]], f: { special: true } }))) : null],
+      return el("button", { type: "button", class: "row", onclick: () => pick("one", m, u) }, el("span", null, M[m].label, el("small", null, M[m].t.l[i])), App.spark(m, u, App.isVote(m) ? App.elections(m, M[m].t.type[i]) : null),
+        el("span", { class: "v" }, App.fmt(m, App.value(m, u, i)), r ? el("small", null, A.rankOf(r[0], r[1])) : null)); }))], notes: notes || [], p, more: ranks ? [] : [u !== "00" ? go(A.standout(App.name(u)), () => pick("special", u)) : null],
       rows: () => ms.filter(m => App.series(m, u)).map(m => App.number(m, u, newest(m, u, p))) });
   }
   function side(p, us) {
     const ms = p.m.length ? p.m.map(d => d.m) : MAIN, real = us.filter(u => u !== "00"); show({ u: real[0], v: real[1] });
     return say({ title: us.map(name).join(", "), body: [el("div", { class: "scroll whole" }, el("table", null, el("thead", null, el("tr", null, el("th", null, ""), us.map(u => el("th", { class: "n" }, App.name(u))))),
-      el("tbody", null, ms.map(m => { const i = Math.min(...us.map(u => App.lastIndex(m, u)).filter(x => x >= 0)); return el("tr", null, el("td", { class: "wrap" }, el("button", { type: "button", class: "link", onclick: () => answer(key(p, { m: [{ m, also: [], lean: 0 }] })) }, M[m].label), el("small", null, " " + (M[m].t.l[i] || ""))), us.map(u => el("td", { class: "n" }, App.value(m, u, i) == null ? "\u2013" : App.fmt(m, App.value(m, u, i))))); }))))],
+      el("tbody", null, ms.map(m => { const i = Math.min(...us.map(u => App.lastIndex(m, u)).filter(x => x >= 0)); return el("tr", null, el("td", { class: "wrap" }, el("button", { type: "button", class: "link", onclick: () => pick("row", m) }, M[m].label), el("small", null, " " + (M[m].t.l[i] || ""))), us.map(u => el("td", { class: "n" }, App.value(m, u, i) == null ? "\u2013" : App.fmt(m, App.value(m, u, i))))); }))))],
       p, rows: () => ms.flatMap(m => { const i = Math.min(...us.map(u => App.lastIndex(m, u)).filter(x => x >= 0)); return us.map(u => App.number(m, u, i)); }) });
   }
   /* the measures in which a district is most unlike the others */
@@ -488,8 +491,8 @@
   /* no answer: what the site has instead */
   const themes = () => App.themes.map(t => go(t, () => { App.setTheme(t); $("p-browse").scrollIntoView({ block: "start", behavior: "smooth" }); }));
   const nothing = p => say({ title: null, lead: p.absent.length ? A.absent(p.absent.join(", ")) : A.none, body: [chips(null, themes())], p, bare: true });
-  const linked = p => say({ title: null, lead: A.relation, body: [chips(null, p.m.map(d => go(M[d.m].label, () => answer(key(p, d.m === "first_vote" ? { m: [], sets: ["votes"], f: {}, top: null, limit: null } : { m: [d], sets: [], f: { ...p.f, relation: false } })))))], p, bare: true });
-  const which = (p, k) => say({ title: null, lead: A.which, body: [chips(null, p.places[k].map(u => go(App.long(u), () => answer(key(p, { places: p.places.map((x, j) => j === k ? [u] : x) })))))], p, bare: true });
+  const linked = p => say({ title: null, lead: A.relation, body: [chips(null, p.m.map(d => go(M[d.m].label, () => pick("alone", d.m))))], p, bare: true });
+  const which = (p, k) => say({ title: null, lead: A.which, body: [chips(null, p.places[k].map(u => go(App.long(u), () => pick("which", u))))], p, bare: true });
 
   /* ==================== 6. which kind of answer ==================== */
   function decide(p) {
@@ -525,24 +528,25 @@
     return value(p, d, u);
   }
   /* without a place in the question, we take the one that the visitor has chosen */
-  const here = (p, us) => { if (us.length) return us[0]; if (S.u !== "00") p.assumed = S.u; return S.u; };
+  let leaned = false;                                           /* the answer depends on the place that the visitor has chosen */
+  const here = (p, us) => { if (us.length) return us[0]; if (S.u !== "00") { p.assumed = S.u; leaned = true; } return S.u; };
 
   /* ==================== 7. the box and the answer on the page ==================== */
   function say(o) { return o; }
-  let before = null, shown = null;
+  let before = null, shown = null;                              /* the last question, and its answer */
   function answer(p) {
-    draws = []; const now = decide(p), q = p; before = p; shown = p;
-    const other = now.d ? now.d.also.filter(m => m !== now.d.m).map(m => go(M[m].label, () => answer(key(q, { m: [{ m, also: uniq([now.d.m].concat(now.d.also)).filter(x => x !== m), lean: 0 }] })))) : [];
-    if (p.assumed && !now.bare) other.push(go(App.name("00"), () => answer(key(q, { places: [["00"]], assumed: null }))));
-    const t = M[VOTE].t, votes = now.elections == null ? [] : [chips(null, Object.keys(App.TYPES).map(k => go(App.TYPES[k], () => answer(key(q, { type: k, year: null, from: null, to: null, nth: null })), k === t.type[now.elections]))),
-      chips(null, App.elections(VOTE, t.type[now.elections]).map(j => go(short(VOTE, j), () => answer(key(q, { type: t.type[j], year: yearOf(VOTE, j), from: null, to: null, nth: null })), j === now.elections)))];
+    draws = []; const now = decide(p); before = p; shown = now;
+    const other = now.d ? now.d.also.filter(m => m !== now.d.m).map(m => go(M[m].label, () => pick("instead", m))) : [];
+    if (p.assumed && !now.bare) other.push(go(App.name("00"), () => pick("country")));
+    const t = M[VOTE].t, votes = now.elections == null ? [] : [chips(null, Object.keys(App.TYPES).map(k => go(App.TYPES[k], () => pick("type", k), k === t.type[now.elections]))),
+      chips(null, App.elections(VOTE, t.type[now.elections]).map(j => go(short(VOTE, j), () => pick("year", t.type[j], yearOf(VOTE, j)), j === now.elections)))];
     const notes = uniq([p.assumed && !now.bare ? A.assumed(name(p.assumed)) : null, p.f.why && !now.bare ? A.why : null, p.absent.length && !now.bare ? A.absent(p.absent.join(", ")) : null, ...(now.notes || [])].filter(Boolean));
     const unused = p.unused.length ? el("p", { class: "unused" }, A.unused(p.unused.join(", "))) : null, m = now.m;
     p.assumed = null;
     $("ask-answer").replaceChildren(...[now.title ? el("h3", null, el("small", null, A.showing), now.title, (now.tag || []).filter(Boolean).map(x => el("span", { class: "tag" }, x))) : null, unused, ...votes,
       now.lead == null ? null : el("div", { class: "lead" }, now.lead), ...(now.body || []), now.more ? chips(null, now.more.filter(Boolean)) : null, now.list ? el("button", { type: "button", class: "link fold", onclick: () => $("view-list").click() }, A.asList) : null, chips(A.instead, other),
       notes.length || m ? el("div", { class: "txt" }, notes.map(P), m ? el("p", { class: "get" }, T.source(App.source(m)), now.rows ? App.download(() => App.save("answer", now.rows())) : null) : null) : null].flat().filter(Boolean));
-    $("ask-answer").hidden = false; $("ask-clear").hidden = false; $("ask-more").hidden = true; draws.forEach(f => f());
+    tools(true); draws.forEach(f => f());
     return now;
   }
   /* "그럼 2010년은?", "What about 울산 동구?": the rest comes from the question before */
@@ -553,17 +557,77 @@
     if (p.year != null || p.from != null || p.span != null) Object.assign(q, { year: p.year, from: p.from, to: p.to, span: p.span }); if (p.type) { q.type = p.type; if (p.year == null) q.year = p.nth ? D.nth[p.type][p.nth] : null; }
     if (p.top != null) q.top = p.top; if (p.change != null) q.change = p.change; if (p.limit) q.limit = p.limit; q.f = { ...q.f, ...p.f }; return q;
   }
-  const ask = text => { if (!text.trim()) return null; const p = join(read(text)), now = answer(p); $("panel").scrollTop = 0; return { p, now }; };
+
+  /* ==================== 8. the link to an answer ==================== */
+  /* A click in an answer changes the question in one of these ways. */
+  const one = m => [{ m, also: [], lean: 0 }], election = (type, year) => ({ type, year, from: null, to: null, nth: null });
+  const PICKS = {
+    instead: (q, m) => ({ m: [{ m, also: uniq([shown.d.m].concat(shown.d.also)).filter(x => x !== m), lean: 0 }] }),      /* another measure on the same topic */
+    row: (q, m) => ({ m: one(m) }), one: (q, m, u) => ({ m: one(m), sets: [], places: [[u]], f: {} }),                    /* a measure in a table or in a list */
+    alone: (q, m) => m === "first_vote" ? { m: [], sets: ["votes"], f: {}, top: null, limit: null } : { m: q.m.filter(d => d.m === m), sets: [], f: { ...q.f, relation: false } },      /* one of two linked measures */
+    special: (q, u) => ({ m: [], sets: [], places: [[u]], f: { special: true } }), country: () => ({ places: [["00"]], assumed: null }),
+    which: (q, u) => { const k = q.places.findIndex(x => x.length > 1); return { places: q.places.map((x, j) => j === k ? [u] : x) }; },      /* one of several places with the same name */
+    type: (q, k) => election(k, null), year: (q, k, y) => election(k, +y)
+  };
+  /* The address holds the questions and clicks that led to the answer, and whoever opens it gets the same answer because we repeat them:
+     ask=... is a question; pick=year.pres.2022 is a click; in=48310 before one of them is the place that was chosen on the map, when the
+     answer depends on it; now=2026 is the year of a question with "last year". A new question starts over, unless it follows up on the last one. */
+  let steps = [], asking = false;
+  const code = s => encodeURIComponent(s).replace(/[!'()*~]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  const write = () => steps.map(s => (s.in ? "in=" + s.in + "&" : "") + (s.now ? "now=" + s.now + "&" : "") + (s.pick ? "pick=" + s.pick.join(".") : "ask=" + code(s.ask))).join("&");
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k), known = a => has(M, a) || has(U, a) || has(App.TYPES, a) || /^\d{4}$/.test(a);
+  function parse(text) {
+    const out = []; let next = {};
+    for (const [k, v] of new URLSearchParams(text)) {
+      if (k === "in" && has(U, v)) next.in = v; else if (k === "now" && /^20\d\d$/.test(v)) next.now = +v;
+      else if (k === "ask" && v.trim()) { out.push({ ...next, ask: v.trim().slice(0, 200) }); next = {}; }
+      else if (k === "pick" && out.length) { const a = v.split("."); if (has(PICKS, a[0]) && a.slice(1).every(known)) out.push({ ...next, pick: a }); next = {}; }
+    }
+    return out;
+  }
+  /* one question or one click */
+  function play(s) {
+    const at = S.u, kind = s.pick && s.pick[0], old = steps.length ? last(steps).pick : null; let p, year = null; leaned = false;
+    if (kind) p = { ...before, unused: [], ...PICKS[kind](before, ...s.pick.slice(1)) };
+    else { const q = read(s.ask, s.now); year = q.now; p = join(q); if (p === q) steps = []; }
+    if (old && (kind === "instead" && old[0] === kind || /type|year/.test(kind) && /type|year/.test(old[0]))) steps.pop();      /* the last click replaces the one before */
+    const now = answer(p); steps.push({ ask: s.ask, pick: s.pick, in: leaned && at !== "00" ? at : null, now: year }); return { p, now };
+  }
+  const act = f => { let out; asking = true; try { App.step(() => { out = f(); S.ask = write(); }); } finally { asking = false; } return out; };
+  const pick = (...a) => act(() => play({ pick: a.map(String) }));
+  const ask = text => { if (!text.trim()) return null; const out = act(() => play({ ask: text.trim() })); $("panel").scrollTop = 0; return out; };
+  /* the answer that belongs to the address, after a visitor opens a link or goes back in the browser */
+  function follow() {
+    const want = (/[#&]((?:ask|in|now)=.*)$/.exec(location.hash) || [])[1] || ""; if (asking || want === (S.ask || "")) return;
+    const list = parse(want); if (!list.length) return empty();
+    asking = true; input.value = last(list.filter(s => s.ask)).ask;
+    try { App.replay(() => { list.forEach(s => { App.setPlace(s.in || "00"); play(s); }); S.ask = write(); }); $("panel").scrollTop = 0; }
+    catch (e) { App.replay(() => empty(true)); }                                  /* a link that somebody changed by hand, or one from an older version of the site */
+    asking = false;
+  }
 
   const input = el("input", { id: "ask-q", type: "text", placeholder: A.placeholder, autocomplete: "off", spellcheck: "false", maxlength: 200, enterkeyhint: "go" });
-  const clear = () => { input.value = ""; before = shown = null; $("ask-answer").hidden = true; $("ask-answer").replaceChildren(); $("ask-clear").hidden = true; $("ask-more").hidden = false; input.focus(); };
+  const empty = keep => { if (!keep) input.value = ""; before = shown = null; steps = []; draws = []; S.ask = ""; $("ask-answer").replaceChildren(); tools(false); App.wide(false); };
+  const large = el("button", { type: "button", id: "ask-wide", class: "link", onclick: () => { App.wide(!wide()); $("panel").scrollTop = 0; } }, A.enlarge);
+  const copy = el("button", { type: "button", id: "ask-copy", class: "link", onclick: async () => {
+    const url = App.link(); let ok = true; try { await navigator.clipboard.writeText(url); } catch (e) { ok = false; }
+    if (!ok) { by.hidden = false; by.value = url; by.focus(); by.select(); return; }                                  /* a browser that does not let us copy: the visitor copies the link */
+    copy.textContent = A.copied; setTimeout(() => { copy.textContent = A.copy; }, 2000); } }, A.copy);
+  const by = el("input", { type: "text", id: "ask-link", readonly: true, hidden: true, "aria-label": A.linkLabel });
+  const tools = on => { $("ask-answer").hidden = $("ask-tools").hidden = $("ask-clear").hidden = !on; $("ask-more").hidden = on; by.hidden = true; copy.textContent = A.copy; };
   box.append(el("form", { onsubmit: e => { e.preventDefault(); ask(input.value); } }, el("label", { for: "ask-q" }, A.title), el("div", { class: "line" }, input, el("button", { type: "submit", class: "pill" }, A.go))),
     el("div", { id: "ask-more" }, chips(A.more, A.examples.map(x => go(x, () => { input.value = x; ask(x); }))), el("p", { class: "txt" }, A.hint)),
-    el("div", { id: "ask-answer", "aria-live": "polite", hidden: true }), el("button", { type: "button", id: "ask-clear", class: "link fold", hidden: true, onclick: clear }, A.clear));
+    el("div", { id: "ask-tools", hidden: true }, copy, large, by),
+    el("div", { id: "ask-answer", "aria-live": "polite", hidden: true }), el("button", { type: "button", id: "ask-clear", class: "link fold", hidden: true, onclick: () => { act(() => empty()); input.focus(); } }, A.clear));
+
+  /* The large view ends when the visitor chooses something for the map, or with the key Esc. */
+  App.on(what => { if (what === "wide") large.textContent = wide() ? A.narrow : A.enlarge; else if (what === "all") follow(); else if (!asking) App.wide(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && wide() && !$("about").open && document.activeElement !== $("q")) App.wide(false); });
 
   /* on a phone, the panel is below the map, so the box goes above the map */
-  const phone = matchMedia("(max-width: 959px)"), move = () => { if (phone.matches) document.querySelector(".app").prepend(box); else $("panel").prepend(box); };
+  const phone = matchMedia("(max-width: 959px)"), move = () => { if (phone.matches) { App.wide(false); document.querySelector(".app").prepend(box); } else $("panel").prepend(box); };
   move(); phone.addEventListener("change", move);
   let w = 0; new ResizeObserver(() => { if (box.clientWidth !== w) { w = box.clientWidth; if (shown) draws.forEach(f => f()); } }).observe(box);
   App.ask = { read, ask };                                      /* for tests */
+  follow();
 })();
