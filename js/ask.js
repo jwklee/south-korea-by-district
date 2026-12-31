@@ -44,13 +44,17 @@
       const [pk, pe] = alias[d.p], short = d.ko.slice(0, -1), en = d.en.toLowerCase().split("-"), end = en.pop(), stem = en.join(" "), lone = stem.length < 4 || ["jung", "dong"].includes(stem);
       const inKo = `(?:${pk.join("|")})\\s*`, inEn = `(?:${pe.join("|")})`, tail = `\\s+(?:${end}|gu|si|gun|city|county|district)`;
       place([d.id], `(?<![${HAN}])(?:${inKo})?${d.ko}${AFTER}`, 4);
+      if (short.length === 1) place([d.id], `(?<![${HAN}])(?:${inKo})?${short}(?=구청장)`, 4);              /* 중구청장: 구 belongs to both words */
       if (short.length > 1) place([d.id], `(?<![${HAN}])${taken.has(short) ? inKo : `(?:${inKo})?`}${short}${AFTER}`, 4);
       place([d.id], `(?<![a-z])(?:${inEn},?\\s+)?${stem}${lone || taken.has(short) ? tail : `(?:${tail})?`}(?:\\s+(?:in\\s+)?${inEn})?(?![a-z])`, 4);
     });
     place(["29"], `(?<![${HAN}])광주시${AFTER}`, 4);              /* 광주광역시, or 광주시 in 경기도: we ask which one */
+    place(["29"], `(?<![${HAN}])광주(?=시장)`, 4); place(["41610"], `(?<![${HAN}])광주(?=시장)`, 4);
+    place(["36110"], `(?<![${HAN}])세종특별자치(?=시장)`, 4);
+    Object.entries({ 11: "서울특별", 26: "부산광역", 27: "대구광역", 28: "인천광역", 29: "광주광역", 30: "대전광역", 31: "울산광역" }).forEach(([id, w]) => place([id], `(?<![${HAN}])${w}(?=시장)`, 4));
     D.regions.forEach(([ids, ko, en]) => { words.push({ re: new RegExp(`(?<![${HAN}])(?:${ko})(?:\\s*(?:지역|지방|권))?${AFTER}`, "g"), cat: "region", data: ids, prio: 4 }); if (en) add("region", 4, ids, en); });
   }
-  /* the candidates in the constituencies: name -> [{year index, constituency, rank}] */
+  /* the candidates in the constituencies and for mayor: name -> [{election, race, rank}] */
   let runs = null;
   const candidates = () => { if (!runs) { runs = new Map(); for (const e in W.seats) W.seats[e].forEach(x => x.r.forEach((r, k) => { if (!runs.has(r[0])) runs.set(r[0], []); runs.get(r[0]).push({ e, x, k }); })); } return runs; };
 
@@ -105,17 +109,20 @@
     used.sort((x, y) => x.a - y.a).forEach(h => cut(h.a, h.b));
     const all = c => used.filter(h => h.cat === c);
     if (!p.type && all("election").length) p.type = all("election")[0].data;
+    if (!p.type && all("mayor").length) p.type = "local_pr";
+    /* 군수 are the heads of 군, 구청장 those of 구, and 시장 those of 시. The other words, and "mayor", mean all of them */
+    const heads = uniq(all("mayor").map(h => /^시장/.test(h.text) ? "시" : /^군수|^county head/.test(h.text) ? "군" : /^구청장/.test(h.text) ? "구" : "all")); p.heads = heads.includes("all") || heads.length > 2 ? [] : heads;
     p.sets = uniq(all("set").map(h => h.data)); p.parties = uniq(all("party").map(h => h.data)); p.persons = uniq(all("person").map(h => h.data)); p.absent = uniq(all("absent").map(h => h.text));
     if (all("half").length) p.half = all("half")[0].data;
     p.region = all("region").length ? uniq(all("region").flatMap(h => h.data)) : null; p.latest = all("latest").length > 0;
-    ["where", "provinces", "count", "when", "winner", "compare", "why", "relation", "meaning", "special", "percent"].forEach(k => { if (all(k).length) p.f[k] = true; });
+    ["where", "provinces", "count", "when", "winner", "mayor", "compare", "why", "relation", "meaning", "special", "percent"].forEach(k => { if (all(k).length) p.f[k] = true; });
     const moves = uniq(all("change").map(h => h.data)); if (moves.length) p.change = moves.includes("up") && !moves.includes("down") ? 1 : moves.includes("down") && !moves.includes("up") ? -1 : 0;
     const tops = uniq(all("top").map(h => h.data)); if (tops.length) p.top = tops.includes("low") ? -1 : 1; p.both = tops.length > 1;
     if (all("top").some(h => /던$/.test(h.text))) p.f.when = true;                    /* "가장 높았던": a question about the past */
     if (all("fast").length) { p.top = p.top || 1; if (!p.change) p.change = 1; }       /* "aging fastest" */
 
     /* measures; "people" and "jobs" say little next to another measure */
-    const ms = all("measure"), JOBS = ["p_mfg", "p_ship", "p_auto", "p_constr", "p_hotel", "p_info", "p_health", "p_300"].concat(App.OCCS), other = m => ms.some(h => h.data.m !== m);
+    const ms = all("measure"), JOBS = ["p_mfg", "p_ship", "p_auto", "p_constr", "p_hotel", "p_info", "p_health", "p_300", "p_temp_work", "inj_rate", "sep_rate", "pay_work_avg"].concat(App.OCCS), other = m => ms.some(h => h.data.m !== m);
     const topic = p.sets.length || p.absent.length || p.parties.length || p.persons.length || p.type || p.f.winner;
     const listed = (x, y) => new RegExp([x, y].map(h => esc(h.text).replace(/ /g, "[\\s-]*")).join("\\s*[,·&/]\\s*"), "i").test(raw.normalize("NFC"));      /* "population, jobs": two measures */
     const beside = h => ms.some(x => x.data.m !== h.data.m && !whole.slice(Math.min(x.b, h.b), Math.max(x.a, h.a)).trim() && !(x.a < h.a ? listed(x, h) : listed(h, x)));      /* "oldest population" */
@@ -381,27 +388,56 @@
 
   /* who came first and second in a place */
   function winners(p, u) {
-    const w = period(VOTE, p, false), i = w.i, type = M[VOTE].t.type[i], one = type === "na_pr" && V.district(u) && V.seatsOf(u, i).length === 1 ? V.seatsOf(u, i)[0].r[0] : null, f = V.firstTwo(u, i)[0], assembly = type === "na_pr";
-    const lead = one ? [el("b", null, one[0]), ", " + V.partyOf(W.names[one[1]]) + ", " + (one[2] == null ? T.uncontested : App.num(one[2], 1) + "%")] : type === "pres" ? [el("b", null, T.person(f.n.who)), ", " + V.partyOf(f.n) + ", " + App.num(f.pct, 1) + "%"] : assembly && !V.district(u) ? [el("b", null, V.partyOf(V.tally(u, i)[0].n)), ", " + T.seats(V.tally(u, i)[0].seats) + (T.lang === "en" ? " " + T.seatUnit : "")] : assembly ? null : [el("b", null, V.partyOf(f.n)), ", " + App.num(f.pct, 1) + "%"];
+    const w = period(VOTE, p, false), i = w.i, type = M[VOTE].t.type[i], race = V.raceOf(i), l = race ? V.seatsOf(u, i) : [], one = V.district(u) && l.length === 1 ? l[0].r[0] : null, f = V.firstTwo(u, i)[0];
+    const lead = one ? [el("b", null, one[0]), (type === "local_pr" ? ", " + race.name(l[0].ko, l[0].en) : "") + ", " + V.partyOf(W.names[one[1]]) + ", " + (one[2] == null ? T.uncontested : App.num(one[2], 1) + "%")] : type === "pres" ? [el("b", null, T.person(f.n.who)), ", " + V.partyOf(f.n) + ", " + App.num(f.pct, 1) + "%"] : race && l.length ? (V.district(u) ? null : most(V.tally(u, i), race)) : p.f.mayor ? null : [el("b", null, V.partyOf(f.n)), ", " + App.num(f.pct, 1) + "%"];
     show({ u, m: "first_vote", i });
-    return say({ title: T.mapTitle(A.place(T.winTitle, place(u)), when(VOTE, i)), lead, body: V.results(u, i), notes: [...w.notes, T.winText[type], ...cautions(VOTE, [u], [i])], m: VOTE, p, elections: i, rows: () => V.rowsOf(u, i) });
+    return say({ title: T.mapTitle(A.place(T.winTitle, place(u)), when(VOTE, i)), lead, body: V.results(u, i), notes: [...w.notes, T.winText[type], V.moved(u, i), ...cautions(VOTE, [u], [i])], m: VOTE, p, elections: i, rows: () => V.rowsOf(u, i) });
+  }
+  /* the party that won most races, or several that won the same number */
+  const most = (sum, race) => { const top = sum.filter(x => x.seats === sum[0].seats); return [el("b", null, top.map(x => V.partyOf(x.n)).join(", ")), ", " + T.seats(top[0].seats) + (T.lang === "en" ? " " + race.unit + (top.length > 1 ? " each" : "") : "")]; };
+  /* Mayors and county heads: both candidates in one district, or the winners in a province, in the whole country, of one party or of one party group. */
+  function mayors(p, us) {
+    const w = period(VOTE, p, false), t = M[VOTE].t, race = T.race.local_pr, f = p.f, notes = [...w.notes], title = p.parties[0], g = p.m.length ? p.m[0].m : null, who = x => W.names[x.r[0][1]]; let i = w.i;
+    const metro = us.some(u => U[u].level === "province" && ["11", "26", "27", "28", "29", "30", "31"].includes(u)) && /시장|mayor/i.test(p.raw) && !/구청장|군수/.test(p.raw);
+    if (!us.length && !title && !g && !f.where && !f.count && !p.region && !p.top && !p.limit) us = [here(p, us)];
+    const districts = us.filter(u => V.district(u)), c = pool(p), inside = c.inside.length ? c.inside : us.filter(u => U[u].level === "province" && !V.district(u));
+    if (districts.length === 1 && us.length === 1) return winners(p, districts[0]);
+    let ko = title;
+    if (title) {                                                  /* the name of the party in this election, or the last election in which it had a candidate */
+      const named = j => { const has = n => W.seats[t.k[j]].some(x => x.r.some(r => W.names[r[1]].ko === n)), x = has(title) ? null : findParty(title, j); return has(title) ? { ko: title, notes: [] } : x && has(x.seat.ko) ? { ko: x.seat.ko, notes: x.notes } : null; };
+      const js = App.elections(VOTE, "local_pr").filter(named); if (!js.length) return nothing(p);
+      if (!js.includes(i)) { if (p.year != null) notes.push(A.nearest(p.year)); i = p.year == null ? last(js) : js.reduce((b, j) => Math.abs(t.x[j] - t.x[i]) < Math.abs(t.x[b] - t.x[i]) ? j : b); }
+      const x = named(i); ko = x.ko; notes.push(...x.notes);
+    }
+    let all = W.seats[t.k[i]].filter(x => districts.length ? x.u.some(d => districts.includes(d)) : !inside.length || inside.includes(x.p)), heads = districts.length ? [] : p.heads || []; if (!all.length) return winners(p, us[0]);
+    if (heads.length) { const some = all.filter(x => heads.includes(last(x.ko))); if (some.length) all = some; else heads = []; }      /* 부산 has 구 and 군, but no 시 */
+    const mine = all.filter(x => title ? who(x).ko === ko : g ? "pct_" + who(x).g === g : true), L = p.limit, share = x => x.r[0][2] == null ? 100 : x.r[0][2], low = p.top === -1 && !L;
+    let list = L ? mine.filter(x => x.r[0][2] != null && ({ ">": share(x) > L.n, ">=": share(x) >= L.n, "<": share(x) < L.n, "<=": share(x) <= L.n })[L.op]) : mine.slice(); list.sort((a, b) => low ? share(a) - share(b) : share(b) - share(a)); if (p.n) list = list.slice(0, p.n);
+    const label = title ? V.partyOf(W.names.find(n => n.ko === ko && !n.who)) : g ? App.group(g) : null, one = !districts.length && inside.length === 1, near = one ? null : x => App.name(x.p), what = race.heads(heads), byShare = p.top != null && !L && list.length > 0 && /득표|표차|격차|share|percent|votes/i.test(p.raw);
+    const text = x => x.r[0][2] == null ? T.uncontested : App.num(x.r[0][2], 1) + "%", first = byShare ? list[0] : null;
+    show({ u: one ? inside[0] : districts[0], m: "first_vote", i });
+    return say({ title: T.mapTitle(label ? what + ", " + label : what, when(VOTE, i)), tag: [L ? A.condition(L.op, App.num(L.n, L.n % 1 ? 1 : 0) + "%") : null, inside.length && !districts.length ? A.within(inside.map(u => App.name(u)).join(", ")) : null],
+      lead: [metro ? P(A.noGovernor) : null, first ? P([el("b", null, first.r[0][0]), ", " + race.name(first.ko, first.en) + ", " + V.partyOf(who(first)) + ", " + text(first)]) : L || label ? P(A.mayorsWon(label, L ? list.length : mine.length, all.length)) : districts.length ? null : P(most(V.tally(null, i, all), race))].filter(Boolean),
+      body: [...(label || districts.length || L || first ? [] : [el("h3", { class: "ballot" }, race.won(all.length, what)), ...V.won(null, i, all), el("h3", { class: "ballot" }, race.winners)]),
+        list.length ? el("div", { class: "rows" + (list.length > 12 ? " tall" : "") }, list.map(x => V.line("", race.name(x.ko, x.en), [x.r[0][0], V.partyOf(who(x)), near && near(x)].filter(Boolean).join(", "), x.r[0][2], V.colorOf(who(x)), text(x)))) : null].filter(Boolean),
+      notes: [...notes, race.about, inside.length ? race.count : null, A.mapLists].filter(Boolean), m: VOTE, p, elections: i, rows: list.length ? () => list.flatMap(x => V.rowsOf(x.u[0], i, x)) : null });
   }
   /* in how many districts a party group, a party or a candidate came first; `x` is a party of findParty(), `who` a candidate */
   function firsts(p, g, x, who) {
     const w = period(VOTE, p, false), i = w.i, t = M[VOTE].t, c = pool(p), n = c.list.length, body = [], notes = [...w.notes, ...(x ? x.notes : [])], one = x || who;
     const mine = top => who ? top.n.who && top.n.who[0] === who.ko : top.n.ko === x.list.ko, label = who ? T.person(who.who) : x ? V.partyOf(x.seat) : null;
     const by = c.list.map(d => ({ u: d.id, f: App.first("first_vote", d.id, i), top: V.firstTwo(d.id, i)[0] })); let list, lead;
-    if (one) { list = by.filter(y => mine(y.top)).map(y => ({ u: y.u, v: y.top.pct })); lead = [A.partyFirst(label, list.length, n, t.type[i] === "na_pr")]; }
+    if (one) { list = by.filter(y => mine(y.top)).map(y => ({ u: y.u, v: y.top.pct })); lead = [A.partyFirst(label, list.length, n, !!V.raceOf(i))]; }
     else {
       const sum = App.BLOCS.map(m => ({ m, k: by.filter(y => y.f && y.f.m === m).length })).sort((a, b) => b.k - a.k); g = g || sum[0].m;
       list = by.filter(y => y.f && y.f.m === g).map(y => ({ u: y.u, v: y.f.v })); lead = [A.groupFirst(App.group(g), list.length, n)];
       body.push(el("div", { class: "rows" }, sum.filter(y => y.k).map(y => V.line("", App.group(y.m), null, 100 * y.k / n, App.lineOf(y.m), String(y.k)))), el("h3", { class: "ballot" }, App.group(g)));
     }
-    if (x && t.type[i] === "na_pr") {                            /* the constituencies that the party won */
-      const seats = W.seats[t.k[i]].filter(y => !c.inside.length || c.inside.includes(y.p)), ran = seats.some(y => y.r.some(r => W.names[r[1]].ko === x.seat.ko)), won = seats.filter(y => W.names[y.r[0][1]].ko === x.seat.ko);
-      if (ran) lead.push(" " + A.seatsWon(label, won.length, seats.length));
-      if (won.length) body.push(el("h3", { class: "ballot" }, T.seatsShort), el("div", { class: "rows" + (won.length > 12 ? " tall" : "") }, won.sort((a, b) => (b.r[0][2] == null ? 101 : b.r[0][2]) - (a.r[0][2] == null ? 101 : a.r[0][2])).map(y => V.line("", T.seat(y.ko, y.en), y.r[0][0], y.r[0][2] == null ? 100 : y.r[0][2], V.colorOf(x.seat), y.r[0][2] == null ? T.uncontested : App.num(y.r[0][2], 1) + "%"))));
-      if (list.length) body.push(el("h3", { class: "ballot" }, T.listVote));
+    if (x && V.raceOf(i)) {                                      /* the constituencies or the mayors that the party won */
+      const race = V.raceOf(i), local = t.type[i] === "local_pr", seats = W.seats[t.k[i]].filter(y => !c.inside.length || c.inside.includes(y.p)), ran = seats.some(y => y.r.some(r => W.names[r[1]].ko === x.seat.ko)), won = seats.filter(y => W.names[y.r[0][1]].ko === x.seat.ko);
+      if (ran) lead.push(" " + (local ? A.mayorsToo(won.length, seats.length) : A.seatsWon(label, won.length, seats.length)));
+      if (won.length) body.push(el("h3", { class: "ballot" }, race.short), el("div", { class: "rows" + (won.length > 12 ? " tall" : "") }, won.sort((a, b) => (b.r[0][2] == null ? 101 : b.r[0][2]) - (a.r[0][2] == null ? 101 : a.r[0][2])).map(y => V.line("", race.name(y.ko, y.en), local && c.inside.length !== 1 ? y.r[0][0] + ", " + App.name(y.p) : y.r[0][0], y.r[0][2], V.colorOf(x.seat), y.r[0][2] == null ? T.uncontested : App.num(y.r[0][2], 1) + "%"))));
+      if (list.length) body.push(el("h3", { class: "ballot" }, race.list));
     }
     if (list.length) body.push(...bars(ranked(list), { color: () => one ? V.colorOf(who || x.list) : App.lineOf(g) }));
     show({ m: "first_vote", i });
@@ -476,7 +512,7 @@
       if (u !== "00" && races.some(r => r.r.pct != null && share(r) == null)) notes.push(A.onlyTwo); show({ u, m: "first_vote", i: pick.i });
     }
     if (seats.length) {
-      body.push(el("h3", { class: "ballot" }, T.seatVote(seats.length)), el("div", { class: "rows" }, seats.map(({ e, x, k }) => V.line("", T.year(e.slice(-4)) + " " + T.seat(x.ko, x.en), V.partyOf(W.names[x.r[k][1]]) + ", " + (k ? A.lost : A.won), x.r[k][2] == null ? 100 : x.r[k][2], V.colorOf(W.names[x.r[k][1]]), x.r[k][2] == null ? T.uncontested : App.num(x.r[k][2], 1) + "%"))));
+      Object.entries(T.race).forEach(([type, race]) => { const mine = seats.filter(y => y.e.startsWith(type)); if (mine.length) body.push(el("h3", { class: "ballot" }, race.head(mine.length)), el("div", { class: "rows" }, mine.map(({ e, x, k }) => V.line("", T.year(e.slice(-4)) + " " + race.name(x.ko, x.en), V.partyOf(W.names[x.r[k][1]]) + ", " + (k ? A.lost : A.won), x.r[k][2], V.colorOf(W.names[x.r[k][1]]), x.r[k][2] == null ? T.uncontested : App.num(x.r[k][2], 1) + "%")))); });
       if (!races.length) show({ u: seats[0].x.u[0], m: "first_vote", i: t.k.indexOf(seats[0].e) });
     }
     return say({ title: u === "00" || !races.length ? full : A.place(full, place(u)), lead, body, notes: [...notes, races.length ? T.winText.pres : null, seats.length ? A.personText : null], m: VOTE, p });
@@ -502,9 +538,9 @@
     const known = m.length || p.sets.length || p.parties.length || p.persons.length || p.type || f.winner && !p.absent.length;
     if (p.absent.length && !known) return nothing(p);
     if (p.persons.length) return person(p, p.persons[0], us);
+    const group = d && App.BLOCS.includes(d.m); if (f.mayor && p.type === "local_pr" && (!d || group)) return mayors(p, us);
     if (p.parties.length) return party(p, p.parties[0], us);
     if (f.meaning && d && !us.length && !asksPlaces) return meaning(p, d);
-    const group = d && App.BLOCS.includes(d.m);
     if (m.length > 1 && (f.relation || p.linked && !us.length)) return linked(p);
     if (m.length === 1 && p.sets.includes("votes") && !App.isVote(d.m) && !us.length) return linked({ ...p, m: [d, { m: "first_vote", also: [], lean: 0 }] });      /* "투표 성향" of shipbuilding cities */
     /* elections: who won */
@@ -552,7 +588,7 @@
   /* "그럼 2010년은?", "What about 울산 동구?": the rest comes from the question before */
   function join(p) {
     if (!p.follow || !before) return p; const q = { ...before, raw: p.raw, unused: p.unused, absent: p.absent };
-    const what = p.m.length || p.sets.length || p.parties.length || p.persons.length; if (what) Object.assign(q, { m: p.m, sets: p.sets, parties: p.parties, persons: p.persons });
+    const what = p.m.length || p.sets.length || p.parties.length || p.persons.length || p.f.mayor; if (what) Object.assign(q, { m: p.m, sets: p.sets, parties: p.parties, persons: p.persons });
     if (p.places.length) { q.places = p.places; if (p.places.some(x => U[x[0]].level === "sigungu")) { q.top = null; q.limit = null; q.f = { ...q.f, where: false, count: false }; } }
     if (p.year != null || p.from != null || p.span != null) Object.assign(q, { year: p.year, from: p.from, to: p.to, span: p.span }); if (p.type) { q.type = p.type; if (p.year == null) q.year = p.nth ? D.nth[p.type][p.nth] : null; }
     if (p.top != null) q.top = p.top; if (p.change != null) q.change = p.change; if (p.limit) q.limit = p.limit; q.f = { ...q.f, ...p.f }; return q;
