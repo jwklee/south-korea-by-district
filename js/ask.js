@@ -190,7 +190,7 @@
     if (want) {
       const c = App.before(m, i), to = yearOf(m, i), y = p.from != null ? p.from : p.span ? to - p.span : year != null && p.to == null && !vote ? to - 1 : null;
       from = !c.length ? null : y != null ? near(y, c) : vote && year != null ? last(c) : c[0];
-      if (p.from != null && from != null) tell(p.from, from);
+      if (p.from != null && (from != null || !notes.length)) tell(p.from, from != null ? from : i);
     }
     return { i, from, notes: uniq(notes), type };
   }
@@ -253,10 +253,13 @@
   /* Moves and births happen all year, so over several years we add them up. For moves per 100 residents, we take the average year. */
   const FLOW = { mig_net: "total", births: "total", mig_net_rate: "average", mig_net_2039_rate: "average" };
   const sum = (m, a) => a.some(x => x == null) ? null : a.reduce((x, y) => x + y, 0) / (FLOW[m] === "average" ? a.length : 1);
+  /* the years of the question end before, or in, the first year with a number: then there is no change to show */
+  const noChange = (p, d) => say({ title: M[d.m].label, lead: App.isVote(d.m) ? A.firstElection : A.startsIn(yearOf(d.m, 0)), notes: [], m: d.m, p, d });
   /* a ranking of districts or provinces: by value, by change, or by the total over some years */
   function ranking(p, d) {
     const m = d.m, c = pool(p), apt = m === "apt_index", moved = p.change != null || apt || (p.from != null || p.span) && !FLOW[m];
     const some = !moved && (p.from != null || p.span), w = period(m, p, moved || some), i = w.i, from = w.from, count = App.isCount(m), rel = apt || p.f.percent && count;
+    if (moved && from == null) return noChange(p, d);
     const total = some && from != null;                      /* when our numbers start after the years of the question, we show the first year */
     const months = total ? all(m).filter(j => j >= from && j <= i) : null, notes = [...w.notes];
     const get = u => { if (total) { const a = months.map(j => App.value(m, u, j)); return sum(m, a); } if (!moved) return App.value(m, u, i);
@@ -285,6 +288,7 @@
   /* how many districts are above or below a limit, or went up or down */
   function counting(p, d) {
     const m = d.m, c = pool(p), moved = !p.limit, w = period(m, p, moved || p.change != null), i = w.i, from = moved || p.change != null ? w.from : null, L = p.limit, q = M[m];
+    if ((moved || p.change != null) && from == null) return noChange(p, d);
     let limit = L ? L.n : null; const notes = [...w.notes], pay = /^(만원|million won)$/.test(q.suffix);
     if (L && pay && L.scaled) limit /= q.suffix === "만원" ? 1e4 : 1e6;
     if (L && pay && limit < (q.suffix === "만원" ? 1200 : 12)) { notes.push(A.monthly(App.fmt(m, limit).replace(/\.0(?= )/, ""), App.fmt(m, 12 * limit).replace(/\.0(?= )/, ""))); limit *= 12; }      /* people speak of pay per month */

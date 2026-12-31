@@ -173,6 +173,8 @@
       standoutText: (n, province) => `전체 지표 중 ${n}개 ${province ? "시도" : "시군구"} 내 순위가 가장 높거나 가장 낮은 지표입니다.`,
       groups: { votes: "정당 계열별 득표율", occ: "직업별 취업자 비율", age: "연령별 인구 비율" },
       nearest: year => `${year}년 자료가 없어 가장 가까운 시점의 자료를 표시합니다.`,
+      startsIn: year => `이 지표의 자료는 ${year}년부터 있어 해당 기간의 변화를 표시할 수 없습니다.`,
+      firstElection: "이전에 실시된 같은 종류의 선거 자료가 없어 변화를 표시할 수 없습니다.",
       nearestElection: (type, year) => `${year}년에는 ${TYPES[type]}가 없어 가장 가까운 선거의 결과를 표시합니다.`,
       assumed: place => `질문에 지역 이름이 없어 현재 선택된 지역(${place})의 자료를 표시합니다.`,
       sameGroup: (asked, shown) => `이 선거에는 ‘${asked}’ 이름으로 나온 후보나 명부가 없어, 같은 계열에서 득표율이 가장 높은 정당(${shown})의 결과를 표시합니다.`,

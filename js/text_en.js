@@ -176,6 +176,8 @@
       standoutText: (n, province) => `Of all measures, these are the ones where this place ranks closest to the top or to the bottom of the ${n} ${province ? "provinces" : "districts"}.`,
       groups: { votes: "Votes by party group", occ: "Occupations of residents", age: "Residents by age" },
       nearest: year => `There is no number for ${year}, so this is the nearest one.`,
+      startsIn: year => `Our numbers for this measure start in ${year}, so we cannot show a change for these years.`,
+      firstElection: "The site has no earlier election of the same kind, so we cannot show a change.",
       nearestElection: (type, year) => `There was no ${type === "pres" ? "presidential" : type === "na_pr" ? "National Assembly" : "local"} election in ${year}, so this is the nearest one.`,
       assumed: place => `Your question names no place, so this is about ${place}, the place that you chose.`,
       sameGroup: (asked, shown) => `${asked} did not run in this election under this name. This is ${shown}, the party of the same group with the most votes.`,
