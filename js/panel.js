@@ -1,12 +1,14 @@
-/* The panel on the right: name, six numbers, the chart, the votes, the first and second in each election, the occupations,
-   age and sex, and all measures by theme.
-   The six numbers, the cards and the themes follow the order of the menu above the map.
+/* The panel on the right: the name of the place, and five tabs. The summary has six numbers and the chart of the chosen measure.
+   The three topics (votes, work, people) have their cards and the list of their measures, and the last tab lists all measures.
+   A topic also shows the chart when the chosen measure belongs to it.
    Everything in it is about the chosen place, or about the whole country until someone chooses one.
    A visitor can choose a second place, whose numbers then stand next to those of the first one. */
 (function () {
   "use strict";
   const { el, $, S, M, U } = App, T = window.TEXT;
-  const TILES = () => ["jobs", "p_mfg", "wage_avg", "pop", "p_65", S.u === "00" ? "births" : "mig_net_rate"];   /* moves within the country add up to 0 */
+  /* the employment rate has no number for the whole country, and none for 세종 since 2017: there, we show the jobs */
+  const latest = m => App.lastIndex(m, S.u) === M[m].t.k.length - 1;
+  const TILES = () => [latest("emp_rate") ? "emp_rate" : "jobs", "p_mfg", "wage_avg", "pop", "p_65"];
   const link = (text, u) => el("button", { type: "button", class: "link", onclick: () => { App.setPlace(u); App.reveal(u); } }, text);
   /* a title that names the chosen place, such as "Votes in 거제시 (Geoje-si) by party group" */
   const title = ([before, after]) => el("h2", null, before, S.u === "00" ? App.inText("00") : App.name(S.u).split(" ").flatMap((w, i) => [i ? " " : null, el("span", { class: "nb" }, w)]), after);
@@ -61,9 +63,32 @@
   };
   const signed = (v, dec) => (v > 0 ? "+" : "") + App.num(v, dec);
 
+  /* ---------- the tabs ---------- */
+  const CARDS_OF = { sum: ["tiles", "chart"], votes: ["votes", "win", "browse"], work: ["browse", "occ"], people: ["browse", "age"], all: ["browse"] };
+  const shown = () => (S.tab === App.topic(S.m) ? ["chart"] : []).concat(CARDS_OF[S.tab]);
+  /* when a visitor has scrolled down, a new tab starts at its top, just below the name of the place */
+  const toTop = () => {
+    const panel = $("panel"), inside = getComputedStyle(panel).overflowY === "auto", box = inside ? panel : document.scrollingElement;
+    const y = $("p-tabs").previousElementSibling.getBoundingClientRect().bottom - (inside ? panel.getBoundingClientRect().top : 0);
+    if (y < 0) box.scrollTop += y;
+  };
+  function tabs() {
+    const box = $("p-tabs"), keep = box.contains(document.activeElement);
+    box.replaceChildren(...App.TABS.map(t => el("button", { type: "button", "aria-pressed": String(t === S.tab), onclick: () => { App.setTab(t); toTop(); } }, T.tabs[t][0], T.tabs[t][1] ? el("span", { class: "rest" }, T.tabs[t][1]) : null)));
+    if (keep) box.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+  }
+
   /* ---------- six numbers ---------- */
+  /* the party group with the most votes in the last election, and the votes for all five groups as one bar */
+  function lastElection() {
+    const m = "first_vote", t = M[m].t, i = t.k.length - 1, f = App.first(m, S.u, i), g = S.v && App.first(m, S.v, i);
+    return el("button", { type: "button", class: "tile", "aria-pressed": String(S.m === m), onclick: () => App.setMeasure(m, i, null, true) },
+      el("span", { class: "l" }, T.firstTile(t.l[i])), el("span", { class: "v words" }, App.group(f.m)),
+      el("span", { class: "s" }, App.fmt(f.m, f.v) + (g ? ", " + App.called(S.v) + " " + T.shortGroup(M[g.m].tile) + " " + App.fmt(g.m, g.v) : "")),
+      el("span", { class: "split", "aria-hidden": "true" }, App.BLOCS.map(b => el("i", { style: `flex-grow:${App.value(b, S.u, i)};background:${App.LINE[b]}` }))));
+  }
   function tiles() {
-    $("p-tiles").replaceChildren(...TILES().map(m => {
+    $("p-tiles").replaceChildren(lastElection(), ...TILES().map(m => {
       const q = M[m], i = App.lastIndex(m, S.u), v = i < 0 ? null : App.value(m, S.u, i);
       let sub = "";
       if (v != null && S.v) sub = App.compare(m, i);
@@ -72,7 +97,7 @@
         if (w) sub = T.since(signed(100 * (v / w - 1), 1) + "%", q.t.l[j]);
       } else if (v != null && S.u !== "00") sub = App.compare(m, i);
       else if (v != null) sub = (q.t.l[0]) + ": " + App.num(App.value(m, "00", 0), q.dec) + (q.suffix === "%" ? "%" : "");
-      return el("button", { type: "button", class: "tile", "aria-pressed": String(S.m === m), onclick: () => App.setMeasure(m) },
+      return el("button", { type: "button", class: "tile", "aria-pressed": String(S.m === m), onclick: () => App.setMeasure(m, undefined, undefined, true) },
         el("span", { class: "l" }, q.tile + (i < 0 ? "" : ", " + q.t.l[i])), el("span", { class: "v" }, big(m, v)), el("span", { class: "s" }, sub ? sub.name ? sub.name + " " + sub.text : sub : "\u00a0"), App.spark(m, S.u));
     }));
   }
@@ -315,16 +340,16 @@
 
   /* ---------- all measures, by theme ---------- */
   function browse() {
-    const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+    const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null, themes = App.themesOf(S.tab);
     const rows = App.measures.filter(q => q.theme === S.theme).map(q => {
       const among = q.t.type ? App.elections(q.id, S.vote) : null, i = App.lastIndex(q.id, S.u, among), v = i < 0 ? null : App.value(q.id, S.u, i);
       return el("button", { type: "button", class: "row", "data-k": q.id, "aria-pressed": String(S.m === q.id), onclick: () => showChart(q.id) },
         el("span", null, q.label, el("small", null, i < 0 ? "" : q.t.l[i] + (App.flag(q.id, S.u, i) === 1 ? T.impreciseAfter : ""))), App.spark(q.id, S.u, among),
         el("span", { class: "v" }, App.fmt(q.id, v), i < 0 || S.u === "00" ? null : beside(App.compare(q.id, i))));
     });
-    $("p-browse").replaceChildren(el("div", { class: "chead" }, title(T.allFor)),
+    $("p-browse").replaceChildren(el("div", { class: "chead" }, title(T.listFor[S.tab])),
       el("p", { class: "hint" }, T.browseHint(S.u === "00", S.v ? App.called(S.v) : null)),
-      el("div", { class: "tabs", role: "group", "aria-label": T.themes }, App.themes.map(t => el("button", { type: "button", "data-k": "t:" + t, "aria-pressed": String(t === S.theme), onclick: () => App.setTheme(t) }, t))),
+      themes.length < 2 ? "" : el("div", { class: "tabs", role: "group", "aria-label": T.themes }, themes.map(t => el("button", { type: "button", "data-k": "t:" + t, "aria-pressed": String(t === S.theme), onclick: () => App.setTheme(t) }, t))),
       el("div", { class: "rows" }, rows));
     if (keep) { const b = [...$("p-browse").querySelectorAll("[data-k]")].find(x => x.dataset.k === keep); if (b) b.focus({ preventScroll: true }); }
   }
@@ -342,17 +367,27 @@
   if (/^http/.test(location.protocol)) $("cite").append(T.cited(location.origin + location.pathname.replace(/index\.html$/, ""), new Date()));
 
   /* ---------- keep in step ---------- */
-  const all = () => { head(); tiles(); chart(); votes(); win(); occ(); age(); browse(); };
+  const DRAW = { tiles, chart, votes, win, browse, occ, age };
+  /* draw the cards of the tab that is open: those in the list, and those that were hidden before */
+  function draw(list) {
+    const on = shown();
+    for (const k in DRAW) {
+      const box = $("p-" + k), was = !box.hidden && box.firstChild; box.hidden = !on.includes(k);
+      if (!box.hidden && (!was || !list || list.includes(k))) DRAW[k]();
+    }
+  }
+  let tab = S.tab;
   App.on(what => {
-    if (["place", "second", "all"].includes(what)) { if (what !== "second") asking = false; all(); if (what === "place") $("panel").scrollTop = 0; }
-    else if (what === "measure") { tiles(); chart(); browse(); age(); occ(); votes(); win(); }
-    else if (what === "period") { chart(); browse(); age(); occ(); votes(); win(); }
-    else if (what === "vote") { chart(); browse(); votes(); win(); }
-    else if (CARDS[what]) card(what);
-    else if (what === "win") win();
-    else if (what === "theme") browse();
+    const moved = tab !== S.tab; tab = S.tab;
+    if (["place", "second", "all"].includes(what)) { if (what !== "second") asking = false; head(); tabs(); draw(); if (what === "place") $("panel").scrollTop = 0; }
+    else if (what === "tab" || moved) { tabs(); draw(); toTop(); }
+    else if (what === "measure") draw();
+    else if (what === "period") draw(["chart", "browse", "age", "occ", "votes", "win"]);
+    else if (what === "vote") draw(["chart", "browse", "votes", "win"]);
+    else if (what === "theme") draw(["browse"]);
+    else if (what !== "wide") draw([what]);                                  /* the year of one card: win, age or occ */
   });
-  all();
-  let w = 0; new ResizeObserver(() => { const n = $("panel").clientWidth; if (n !== w) { w = n; chart(); votes(); } }).observe($("panel"));
-  if (document.fonts) document.fonts.ready.then(() => { chart(); votes(); });
+  head(); tabs(); draw();
+  let w = 0; new ResizeObserver(() => { const n = $("panel").clientWidth; if (n !== w) { w = n; draw(["chart", "votes"]); } }).observe($("panel"));
+  if (document.fonts) document.fonts.ready.then(() => draw(["chart", "votes"]));
 })();

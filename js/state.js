@@ -27,6 +27,14 @@
   first("first_occ", App.M.p_prod.theme, T.firstOcc, App.OCCS);
   App.isLead = m => !!App.M[m].lead;
 
+  /* the tabs of the panel: a summary, three topics and all measures. Each theme of the menu belongs to one topic. */
+  App.TABS = ["sum", "votes", "work", "people", "all"];
+  const themeOf = m => App.M[m].theme, topics = { [themeOf("turnout")]: "votes" };
+  ["emp_rate", "p_prod", "jobs", "wage_avg"].forEach(m => { topics[themeOf(m)] = "work"; });
+  App.topic = m => topics[themeOf(m)] || "people";
+  App.themesOf = tab => tab === "all" || tab === "sum" ? App.themes : App.themes.filter(t => (topics[t] || "people") === tab);
+  const OPENS = { votes: themeOf("turnout"), work: themeOf("emp_rate"), people: themeOf("pop") };       /* the theme that a topic opens with */
+
   App.value = (m, u, i) => { const a = P.values[m] && P.values[m][u]; return a && a[i] != null ? a[i] : null; };
   App.series = (m, u) => P.values[m] && P.values[m][u] || null;
   /* the group that came first in place u, and by how many points: {m, v, next, w, by} */
@@ -114,7 +122,7 @@
   App.called = u => S.v && App.U[u] && App.U[S.u].ko === App.U[S.v].ko ? App.long(u) : App.name(u);
   App.where = u => { const p = App.U[u].p; return p && p !== "00" ? App.name(p) : ""; };
   /* the number that we compare a place with: the second place, if the visitor chose one; otherwise the whole country, or the middle district where the country has none.
-     The hiring rate has numbers for the country only from 2011 to 2017, so we find its middle district here. */
+     The hiring, separation and vacancy rates have numbers for the country only from 2011 to 2017, so we find their middle district here. */
   const middle = (m, i) => {
     const a = App.districts.map(d => App.value(m, d.id, i)).filter(x => x != null).sort((x, y) => x - y), h = a.length / 2;
     return a.length ? (a[Math.ceil(h) - 1] + a[Math.floor(h)]) / 2 : null;
@@ -158,7 +166,7 @@
   /* ---------- the choice: place u and a second place v to compare it with, measure m (panel), measure mm and period i (map),
      and the earlier period `from` when the map shows a change ---------- */
   const START = "turnout";                                     /* the measure on the map when the page opens */
-  const S = App.S = { u: "00", v: null, m: START, mm: START, i: 0, from: null, theme: App.M[START].theme, vote: "na_pr", age: App.M.p_70.t.k.length - 1, occ: App.M.p_prod.t.k.length - 1, win: 0, table: {} };   /* vote, win, age and occ: the tabs of the lower cards */
+  const S = App.S = { u: "00", v: null, m: START, mm: START, i: 0, from: null, tab: "sum", theme: App.M[START].theme, vote: "na_pr", age: App.M.p_70.t.k.length - 1, occ: App.M.p_prod.t.k.length - 1, win: 0, table: {} };   /* vote, win, age and occ: the tabs of the lower cards */
   const listeners = [];
   App.on = f => listeners.push(f);
   const emit = what => listeners.forEach(f => f(what));
@@ -193,10 +201,11 @@
     S.u = u; save(true); emit("place");
   };
   App.setSecond = v => { if (v === S.v || v === S.u || S.u === "00" || v === "00") return; S.v = v; save(true); emit("second"); };
-  App.setMeasure = (m, i, from) => {
+  /* the panel opens the topic of the measure; `stay` keeps the tab (the numbers of the summary have the chart below them) */
+  App.setMeasure = (m, i, from, stay) => {
     const old = S.from == null ? null : App.M[S.mm].t.x[S.from];
     const was = { m: S.mm, x: App.M[S.mm].t.x[S.i], last: S.i === App.M[S.mm].t.k.length - 1 };
-    S.m = m; S.theme = App.M[m].theme;
+    S.m = m; S.theme = App.M[m].theme; if (!stay) S.tab = App.topic(m);
     if (App.M[m].map) {
       S.mm = m;
       if (i != null) S.i = i;
@@ -231,12 +240,19 @@
     if (App.inCard[card](S.mm)) App.setPeriod(i); else { S[card] = i; emit(card); }
   };
   App.setTheme = t => { S.theme = t; emit("theme"); };
+  App.setTab = (tab, theme) => {
+    S.tab = tab;
+    if (theme) S.theme = theme;
+    else if (!App.themesOf(tab).includes(S.theme)) S.theme = App.topic(S.m) === tab ? App.M[S.m].theme : OPENS[tab];
+    save(); emit("tab");
+  };
 
   /* ---------- the address: #u=48310&m=p_65&y=2025 (v=... for a second place, map=... when the map shows another measure,
-     from=... when it shows a change). The question in the box comes last: ask.js writes it into S.ask. ---------- */
+     from=... when it shows a change, tab=... for a tab of the panel other than the summary). The question in the box comes last: ask.js writes it into S.ask. ---------- */
   function hash() {
     const o = ["u=" + S.u]; if (S.v) o.push("v=" + S.v); o.push("m=" + S.m); if (S.mm !== S.m) o.push("map=" + S.mm);
     if (S.from != null) o.push("from=" + App.M[S.mm].t.k[S.from]);
+    if (S.tab !== "sum") o.push("tab=" + S.tab);
     return "#" + o.concat("y=" + App.M[S.mm].t.k[S.i], S.ask || []).join("&");
   }
   /* the button for the other language opens the same view there */
@@ -259,7 +275,8 @@
     const f = App.M[S.mm].t.k.indexOf(q.get("from")); S.from = f >= 0 && !App.isLead(S.mm) && App.before(S.mm, S.i).includes(f) ? f : null;
     if (App.M.pct_cons.t.type[S.win] !== S.vote) S.win = App.defaultPeriod("pct_cons");
     follow();
-    S.theme = App.M[S.m].theme;
+    S.tab = App.TABS.includes(q.get("tab")) ? q.get("tab") : "sum";
+    S.theme = App.themesOf(S.tab).includes(App.M[S.m].theme) ? App.M[S.m].theme : OPENS[S.tab];
     follows(location.hash);
   }
   load();

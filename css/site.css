@@ -130,6 +130,11 @@ thead th { position: sticky; top: 0; background: var(--card); box-shadow: inset 
 .hint { color: var(--text-2); }
 .versus { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; color: var(--text-2); } .versus .search { flex: 1 1 220px; margin: 0; } .versus .pill { color: var(--ink); }
 .versus .second { display: flex; align-items: center; gap: 7px; color: var(--ink); } .versus svg, .big.two svg { width: 20px; height: 8px; flex: none; }
+/* the tabs of the panel stay in sight while the panel scrolls */
+.topics { position: sticky; top: 0; z-index: 5; display: flex; gap: 4px 24px; margin-bottom: 4px; background: var(--canvas); box-shadow: inset 0 -1px var(--line-2); overflow-x: auto; scrollbar-width: none; }
+.topics button { flex: none; height: 42px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; font-size: 15px; color: var(--text-2); }
+.topics button:hover { color: var(--ink); } .topics button[aria-pressed="true"] { border-bottom-color: var(--ink); color: var(--ink); font-weight: 500; }
+.panel > .card { scroll-margin-top: 54px; }
 .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .tile { display: flex; flex-direction: column; text-align: left; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
 .tile:hover, .tile[aria-pressed="true"] { border-color: var(--blue-edge); }
@@ -138,6 +143,7 @@ thead th { position: sticky; top: 0; background: var(--card); box-shadow: inset 
 .tile .v small { font-family: var(--body); font-size: 12px; color: var(--text-2); letter-spacing: 0; }
 .tile .s { font-size: 12px; line-height: 1.5; color: var(--text-2); }
 .tile svg { width: 100%; height: 28px; margin-top: 6px; }
+.tile .v.words { font-size: 20px; line-height: 1.375; } .tile .split { display: flex; gap: 1px; height: 10px; margin-top: 15px; } .split i { flex: 0 0 0; min-width: 0; } .split i:first-child { border-radius: 3px 0 0 3px; } .split i:last-child { border-radius: 0 3px 3px 0; }
 
 .chead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .chead h2, .chead h3 { font-size: 20px; line-height: 1.25; letter-spacing: -.01em; }
@@ -293,7 +299,7 @@ i[data-g] { flex: none; width: 10px; height: 10px; border-radius: 50%; backgroun
   body:not(.doc) .name { flex: 1 1 60%; min-width: 0; } #lang { order: 2; } .top .search { order: 3; flex: 1 1 160px; width: auto; margin: 0; } #about-open { order: 4; margin: 0; } .maptitle { flex-wrap: wrap; }
   .search input, #ask-q { font-size: 16px; } #ask { padding: 14px; }
   .controls { gap: 10px 12px; } .grow, .time.pair { flex-basis: 100%; } .time { flex: 1 1 160px; min-width: 160px; }
-  .mapcard, .panel > .card { padding: 14px; }
+  .mapcard, .panel > .card { padding: 14px; } .topics { gap: 4px 16px; } .topics .rest { display: none; }
   .zoom { position: static; margin: 6px 8px 0; justify-content: flex-start; }
   #mapbox { height: auto; } #map { height: min(118vw, 66vh); }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }

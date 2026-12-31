@@ -122,7 +122,7 @@
     if (all("fast").length) { p.top = p.top || 1; if (!p.change) p.change = 1; }       /* "aging fastest" */
 
     /* measures; "people" and "jobs" say little next to another measure */
-    const ms = all("measure"), JOBS = ["p_mfg", "p_ship", "p_auto", "p_constr", "p_hotel", "p_info", "p_health", "p_300", "p_temp_work", "inj_rate", "sep_rate", "pay_work_avg"].concat(App.OCCS), other = m => ms.some(h => h.data.m !== m);
+    const ms = all("measure"), JOBS = ["p_mfg", "p_mfg_res", "p_ship", "p_auto", "p_elec", "p_metal", "p_chem", "p_constr", "p_hotel", "p_info", "p_health", "p_300", "p_temp_work", "inj_rate", "sep_rate", "vac_rate", "pay_work_avg"].concat(App.OCCS), other = m => ms.some(h => h.data.m !== m);
     const topic = p.sets.length || p.absent.length || p.parties.length || p.persons.length || p.type || p.f.winner;
     const listed = (x, y) => new RegExp([x, y].map(h => esc(h.text).replace(/ /g, "[\\s-]*")).join("\\s*[,·&/]\\s*"), "i").test(raw.normalize("NFC"));      /* "population, jobs": two measures */
     const beside = h => ms.some(x => x.data.m !== h.data.m && !whole.slice(Math.min(x.b, h.b), Math.max(x.a, h.a)).trim() && !(x.a < h.a ? listed(x, h) : listed(h, x)));      /* "oldest population" */
@@ -256,7 +256,8 @@
   /* a ranking of districts or provinces: by value, by change, or by the total over some years */
   function ranking(p, d) {
     const m = d.m, c = pool(p), apt = m === "apt_index", moved = p.change != null || apt || (p.from != null || p.span) && !FLOW[m];
-    const total = !moved && (p.from != null || p.span), w = period(m, p, moved || total), i = w.i, from = w.from, count = App.isCount(m), rel = apt || p.f.percent && count;
+    const some = !moved && (p.from != null || p.span), w = period(m, p, moved || some), i = w.i, from = w.from, count = App.isCount(m), rel = apt || p.f.percent && count;
+    const total = some && from != null;                      /* when our numbers start after the years of the question, we show the first year */
     const months = total ? all(m).filter(j => j >= from && j <= i) : null, notes = [...w.notes];
     const get = u => { if (total) { const a = months.map(j => App.value(m, u, j)); return sum(m, a); } if (!moved) return App.value(m, u, i);
       const x = App.value(m, u, from), y = App.value(m, u, i); return x == null || y == null ? null : rel ? (x ? 100 * (y / x - 1) : null) : App.change(m, u, from, i); };
@@ -525,7 +526,7 @@
   }
 
   /* no answer: what the site has instead */
-  const themes = () => App.themes.map(t => go(t, () => { App.setTheme(t); $("p-browse").scrollIntoView({ block: "start", behavior: "smooth" }); }));
+  const themes = () => App.themes.map(t => go(t, () => { App.setTab("all", t); $("p-browse").scrollIntoView({ block: "start", behavior: "smooth" }); }));
   const nothing = p => say({ title: null, lead: p.absent.length ? A.absent(p.absent.join(", ")) : A.none, body: [chips(null, themes())], p, bare: true });
   const linked = p => say({ title: null, lead: A.relation, body: [chips(null, p.m.map(d => go(M[d.m].label, () => pick("alone", d.m))))], p, bare: true });
   const which = (p, k) => say({ title: null, lead: A.which, body: [chips(null, p.places[k].map(u => go(App.long(u), () => pick("which", u))))], p, bare: true });

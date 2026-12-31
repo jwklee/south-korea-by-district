@@ -68,12 +68,15 @@
     compare: "Compare with another place", compareWith: "Compare with", comparedWith: "Compared with", comparePlaces: "Places to compare",
     comparePlaceholder: "Search: 울산 동구 or Ulsan", cancel: "Cancel", change: "Change", remove: "Remove",
     asChart: "Show as chart", asTable: "Show as table",
+    tabs: { sum: ["Summary"], votes: ["Elections"], work: ["Work", " and pay"], people: ["People", " and homes"], all: ["All", " measures"] },      /* a phone shows only the first part */
+    firstTile: when => "Most votes, " + when,
     kindOfElection: "Kind of election", censusYear: "Census year", years: "Year", themes: "Themes",
     download: "Download these numbers (CSV)",
     source: x => `Source: ${x}. `,
     partyLink: "See which parties are in each group",
     /* the titles of the cards: what stands before and after the name of the place */
-    votesIn: ["Votes in ", " by party group"], ageIn: ["Age and sex of residents in ", ""], occIn: ["Occupations of residents in ", ""], allFor: ["All measures for ", ""],
+    votesIn: ["Votes in ", " by party group"], ageIn: ["Age and sex of residents in ", ""], occIn: ["Occupations of residents in ", ""], 
+    listFor: { votes: ["Measures of the elections in ", ""], work: ["Measures of work and pay in ", ""], people: ["Measures of people and homes in ", ""], all: ["All measures for ", ""] },
     hollow: "Hollow dots (marked * in the table) are imprecise estimates: the relative standard error is 25% or more.",
     divided: "The commission counted some votes only for a constituency that covers parts of two or more districts. We divided these votes in proportion to the votes counted in each district's own neighborhoods (marked * in the table).",
     partialProvince: "Before July 2012, the numbers do not match the area that this province has today, because the government moved land between 공주시 (Gongju-si), 청주시 (Cheongju-si) and 세종 (Sejong).",
