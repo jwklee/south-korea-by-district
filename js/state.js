@@ -166,7 +166,7 @@
   /* ---------- the choice: place u and a second place v to compare it with, measure m (panel), measure mm and period i (map),
      and the earlier period `from` when the map shows a change ---------- */
   const START = "turnout";                                     /* the measure on the map when the page opens */
-  const S = App.S = { u: "00", v: null, m: START, mm: START, i: 0, from: null, tab: "sum", theme: App.M[START].theme, vote: "na_pr", age: App.M.p_70.t.k.length - 1, occ: App.M.p_prod.t.k.length - 1, win: 0, table: {} };   /* vote, win, age and occ: the tabs of the lower cards */
+  const S = App.S = { u: "00", v: null, m: START, mm: START, i: 0, from: null, tab: "sum", theme: App.M[START].theme, vote: "na_pr", age: App.M.p_70.t.k.length - 1, occ: App.M.p_prod.t.k.length - 1, win: 0, table: {}, large: null };   /* vote, win, age and occ: the tabs of the lower cards; large: see App.wide */
   const listeners = [];
   App.on = f => listeners.push(f);
   const emit = what => listeners.forEach(f => f(what));
@@ -248,16 +248,18 @@
   };
 
   /* ---------- the address: #u=48310&m=p_65&y=2025 (v=... for a second place, map=... when the map shows another measure,
-     from=... when it shows a change, tab=... for a tab of the panel other than the summary). The question in the box comes last: ask.js writes it into S.ask. ---------- */
+     from=... when it shows a change, tab=... for a tab of the panel other than the summary, large=... for an enlarged card). The question in the box comes last: ask.js writes it into S.ask. ---------- */
   function hash() {
     const o = ["u=" + S.u]; if (S.v) o.push("v=" + S.v); o.push("m=" + S.m); if (S.mm !== S.m) o.push("map=" + S.mm);
     if (S.from != null) o.push("from=" + App.M[S.mm].t.k[S.from]);
     if (S.tab !== "sum") o.push("tab=" + S.tab);
+    if (S.large && S.large !== "ask") o.push("large=" + S.large);
     return "#" + o.concat("y=" + App.M[S.mm].t.k[S.i], S.ask || []).join("&");
   }
   /* the button for the other language opens the same view there */
   const lang = document.getElementById("lang"), other = lang.getAttribute("href").replace(/index\.html$/, m => /^http/.test(location.protocol) ? "" : m);
   const follows = h => { lang.href = other + h; };
+  const CARDS = ["chart", "votes", "win", "browse", "occ", "age"];                             /* the cards of the panel that a visitor can enlarge */
   let busy = false;
   function save(push) {
     if (busy) return; const h = hash(); follows(h); if (h === location.hash) return;
@@ -277,10 +279,17 @@
     follow();
     S.tab = App.TABS.includes(q.get("tab")) ? q.get("tab") : "sum";
     S.theme = App.themesOf(S.tab).includes(App.M[S.m].theme) ? App.M[S.m].theme : OPENS[S.tab];
+    if (CARDS.includes(q.get("large"))) S.large = q.get("large"); else if (S.large !== "ask") S.large = null;
     follows(location.hash);
   }
-  load();
-  const reload = () => { load(); emit("all"); };
+  /* site.css hides everything else when a part is large. Above a card, the name of the place stays. */
+  function fill() {
+    const on = !S.large ? [] : S.large === "ask" ? ["ask"] : ["p-head", "p-" + S.large];
+    document.body.classList.toggle("wide", on.length > 0);
+    ["ask", "p-head"].concat(CARDS.map(c => "p-" + c)).forEach(id => document.getElementById(id).classList.toggle("large", on.includes(id)));
+  }
+  load(); fill();
+  const reload = () => { load(); fill(); emit("all"); };
   window.addEventListener("popstate", reload);
   /* An answer of the question box changes the place, the measure and the year at once: the address changes only when all is done.
      App.step: the visitor asked something, so the button "back" of the browser leads to the view before.
@@ -289,8 +298,9 @@
   App.step = f => { together(f); save(true); };
   App.replay = f => { together(f); if (/[#&][um]=/.test(location.hash)) reload(); save(); };
   App.link = () => location.href.replace(/[?#].*$/, "") + hash();
-  /* the answer of the question box fills the window, or the map is back */
-  App.wide = on => { if (on !== document.body.classList.contains("wide")) { document.body.classList.toggle("wide", on); emit("wide"); } };
+  /* One part of the panel fills the window: a card, such as "chart", or the question box ("ask"). With null, the map is back.
+     An enlarged card is in the address, so that a link opens it and the button "back" of the browser closes it. */
+  App.wide = part => { if (part !== S.large) { S.large = part; fill(); save(part && part !== "ask"); emit("wide"); } };
 
   /* ---------- small helpers ---------- */
   App.el = (tag, attrs, ...kids) => {

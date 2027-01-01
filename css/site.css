@@ -148,6 +148,7 @@ thead th { position: sticky; top: 0; background: var(--card); box-shadow: inset 
 .chead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .chead h2, .chead h3 { font-size: 20px; line-height: 1.25; letter-spacing: -.01em; }
 .small { height: 30px; padding: 0 12px; font-size: 13px; flex: none; }
+.tools { display: flex; flex: none; gap: 8px; } .small.icon { display: inline-flex; align-items: center; justify-content: center; width: 30px; padding: 0; }
 .big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin-top: 6px; }
 .big b { font-family: var(--head); font-weight: 400; font-size: 32px; line-height: 1.25; letter-spacing: -.02em; }
 .big span { color: var(--text-2); }
@@ -273,12 +274,20 @@ i[data-g] { flex: none; width: 10px; height: 10px; border-radius: 50%; backgroun
   .panel { overflow-y: auto; padding: 0 4px 24px 0; scrollbar-gutter: stable; }
   .panel > * { flex: none; }
   .maptitle p { min-height: 0; }
-  /* the large view of the question box: only the box, over the whole width */
-  .wide .app { grid-template-columns: minmax(0, 1fr); } .wide .mapside, .wide .panel > :not(#ask) { display: none; } .wide .panel { margin-bottom: 28px; padding-bottom: 0; }
-  .wide #ask { width: 100%; max-width: 1240px; margin: 0 auto; padding: 24px 32px; } .wide #ask .halves { columns: 2; column-gap: 40px; } .wide #ask .halves > * { break-inside: avoid; }
+  /* the large view: one card with the name of the place above it, or the question box, over the whole width */
+  .wide .app { grid-template-columns: minmax(0, 1fr); } .wide .mapside, .wide .panel > :not(.large) { display: none; } .wide .panel { margin-bottom: 28px; padding-bottom: 0; }
+  .wide .panel > .large { width: 100%; max-width: 1240px; margin: 0 auto; } .wide .panel > .card { padding: 24px 32px; }
+  .large .chead h2 { font-size: 26px; } .large .tools .small { height: 34px; padding: 0 14px; font-size: 14px; } .large .tabs button { height: 34px; font-size: 14px; } .large .keys { font-size: 15px; gap: 4px 24px; }
+  .large .chart text { font-size: 15px; } .large .chart { margin-top: 12px; } .large table { font-size: 15px; } .large th, .large td { padding: 8px 12px; } .large .scroll { max-height: none; } #p-chart.large > .scroll { max-width: 960px; } .large .of { font-size: 18px; }
+  .large > .txt { max-width: 760px; font-size: 14px; } .large .sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+  .large .row { grid-template-columns: minmax(0, 1fr) minmax(0, 300px) 170px; gap: 24px; padding: 10px 8px; font-size: 16px; } .large .row svg { width: 100%; height: 40px; } .large .row small { font-size: 13px; }
+  .large .occ { grid-template-columns: minmax(0, .6fr) minmax(0, 1.4fr) 170px; gap: 24px; padding: 9px 8px; font-size: 16px; } .large .occ small { font-size: 13px; } .large .occ .bar i { top: 3px; height: 16px; }
+  .large .win { grid-template-columns: 14px minmax(0, .6fr) minmax(0, 1.4fr) 110px; gap: 16px; padding: 9px 8px; font-size: 16px; } .large .sides .win { grid-template-columns: 14px minmax(0, 1fr) minmax(0, 1fr) 82px; gap: 12px; } .large .win small { font-size: 13px; } .large .win .bar i { top: 3px; height: 16px; } .large h3.ballot { font-size: 18px; } .panel > .large h4 { font-size: 16px; }
+  .wide #ask { padding: 24px 32px; } #p-head.large .hint { display: none; }
+  .wide #ask .halves { columns: 2; column-gap: 40px; } .wide #ask .halves > * { break-inside: avoid; }
   .wide #ask-answer > h3 { font-size: 24px; } .wide #ask .lead { font-size: 16px; } .wide #ask .txt, .wide #ask .rows:not(.halves) { max-width: 760px; }
 }
-@media (max-width: 959px) { #ask-wide { display: none; } }      /* there, an answer already has the whole width */
+@media (max-width: 959px) { #ask-wide, .small.enlarge { display: none; } }      /* there, the panel already has the whole width */
 @media (min-width: 960px) and (max-width: 1279px) {
   .maptitle { flex-wrap: wrap; gap: 6px; } .maptitle > div:first-child { flex: 1 1 100%; } .maptitle h2 { font-size: 18px; } 
   .zoom { max-width: 130px; }      /* on a narrow map, the buttons go below each other, so that they do not cover 제주 Jeju */

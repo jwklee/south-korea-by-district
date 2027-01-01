@@ -15,7 +15,7 @@
   const beside = c => c ? el("small", null, el("span", { class: S.v ? null : "nb" }, c.name), " ", el("span", { class: "nb" }, c.text)) : null;
   /* a click in a lower card changes the chart, which may be out of sight above it */
   const showChart = (m, i, from) => {
-    App.setMeasure(m, i, from);
+    App.wide(null); App.setMeasure(m, i, from);
     $("p-chart").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
 
@@ -107,6 +107,17 @@
     el("thead", null, el("tr", null, el("th", null, ""), cols.map(c => el("th", { class: "n" }, c.name.split(" ").flatMap((w, i) => [i ? " " : null, el("span", { class: "nb" }, w)]))))),
     el("tbody", null, labels.map((l, i) => el("tr", null, el("td", null, T.rowName(l)), cols.map(c => el("td", { class: "n" }, c.y[i] == null ? "\u2013" : fmt(c.y[i]) + (c.note && c.note(i) ? " *" : ""))))).reverse())));
   const toggle = id => el("button", { type: "button", class: "pill small", onclick: () => { S.table[id] = !S.table[id]; ({ chart, votes, win, age, occ })[id](); const b = $("p-" + id).querySelector(".chead .pill"); if (b) b.focus({ preventScroll: true }); } }, S.table[id] ? T.asChart : T.asTable);
+  /* the button that enlarges a card, and in the large view the button back to the map. It has an icon, because the titles need the space. */
+  const arrows = () => el("svg", { viewBox: "0 0 16 16", width: 14, height: 14, fill: "none", stroke: "currentColor", "stroke-width": 1.5, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, el("path", { d: "M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" }));
+  let scrolled = 0;                                                         /* how far down the panel was before a card was enlarged */
+  const enlarge = id => S.large === id ? el("button", { type: "button", class: "pill small enlarge", onclick: () => App.wide(null) }, T.ask.narrow)
+    : el("button", { type: "button", class: "pill small enlarge icon", title: T.ask.enlarge, "aria-label": T.ask.enlarge, onclick: () => { scrolled = $("panel").scrollTop; App.wide(id); $("panel").scrollTop = 0; } }, arrows());
+  const buttons = (id, table) => el("div", { class: "tools" }, table ? toggle(id) : null, enlarge(id));
+  /* the height of a chart in the large view: what the window has left below the title and above the notes */
+  const tall = (id, h) => S.large === id ? Math.max(260, Math.min(640, innerHeight - 440)) : h;
+  /* two places: below each other, and next to each other in the large view */
+  const sides = l => el("div", { class: l.length > 1 ? "sides" : null }, l.map(x => el("div", null, x)));
+
   const typeTabs = () => el("div", { class: "tabs", role: "group", "aria-label": T.kindOfElection }, Object.entries(App.TYPES).map(([k, n]) =>
     el("button", { type: "button", "aria-pressed": String(S.vote === k), onclick: () => App.setVote(k) }, n)));
 
@@ -161,7 +172,7 @@
       source(m, () => App.save(`${m}_${vote ? S.vote + "_" : ""}${files()}`, shown.flatMap(l => among.map(j => App.number(m, l.id, j)).filter(r => r.value != null))))];
 
     $("p-chart").replaceChildren(...[
-      el("div", { class: "chead" }, el("h2", null, q.label), shown.length ? toggle("chart") : null),
+      el("div", { class: "chead" }, el("h2", null, q.label), buttons("chart", shown.length)),
       vote ? el("div", { style: "margin-top:10px" }, typeTabs()) : null,
       own ? el("p", { class: "big" }, sentence(m, S.u, i, from)) : null,
       S.v && take(S.v) ? secondLine(sentence(m, S.v, i, from)) : null,
@@ -170,7 +181,7 @@
       shown.length ? (S.table.chart ? table(among.map(j => t.l[j]), shown, fmt) : plot) : null,
       el("div", { class: "txt" }, text.flat().filter(Boolean))].filter(Boolean));
     if (shown.length && !S.table.chart) App.lineChart(plot, {
-      x: among.map(j => t.x[j]), labels: among.map(j => t.l[j]), lines: shown, suffix: q.suffix, fmt, at, from: from == null ? null : among.indexOf(from), zero: q.ramp === "diverge", ticks: vote || among.length <= 7 ? "each" : null,
+      x: among.map(j => t.x[j]), labels: among.map(j => t.l[j]), lines: shown, suffix: q.suffix, fmt, at, from: from == null ? null : among.indexOf(from), zero: q.ramp === "diverge", ticks: vote || among.length <= 7 ? "each" : null, height: tall("chart"), big: S.large === "chart",
       label: T.chartLabel(q.label, t.l[among[0]], t.l[among[among.length - 1]], App.called(S.u), S.v ? App.called(S.v) : null),
       pick: k => App.setPeriod(m === S.mm ? among[k] : App.nearest(S.mm, t.x[among[k]], App.isVote(S.mm) ? App.elections(S.mm, S.vote) : null)) });
   }
@@ -187,7 +198,7 @@
     const count = j => { const n = {}; App.districts.forEach(d => { const f = App.first(m, d.id, j); if (f) n[f.m] = (n[f.m] || 0) + 1; }); return q.of.filter(g => n[g]).map(g => T.shortGroup(M[g].tile) + " " + n[g]).join(", "); };
     const places = [S.u].concat(S.v || (nation ? [] : "00"));
     $("p-chart").replaceChildren(...[
-      el("div", { class: "chead" }, el("h2", null, q.label)), vote ? el("div", { style: "margin-top:10px" }, typeTabs()) : null,
+      el("div", { class: "chead" }, el("h2", null, q.label), buttons("chart")), vote ? el("div", { style: "margin-top:10px" }, typeTabs()) : null,
       el("p", { class: "big words" }, say(S.u)), S.v ? secondLine(say(S.v)) : null,
       el("div", { class: "scroll whole firsts" }, el("table", null,
         el("thead", null, el("tr", null, el("th", null, ""), places.map(u => el("th", null, App.called(u))), nation ? el("th", null, T.firstHead) : null)),
@@ -207,14 +218,14 @@
     const lines = u => App.BLOCS.map(m => { const a = App.series(m, u), y = among.map(j => a[j]); return { name: M[m].tile, color: App.LINE[m], y, dots: true, main: true, end: M[m].tile + " " + fmt(y[y.length - 1]) }; });
     const all = places.flatMap(u => lines(u).flatMap(l => l.y)), range = [Math.min(...all), Math.max(...all)];        /* two places, one scale */
     const plots = places.map(() => el("div", { class: "chart" }));
-    $("p-votes").replaceChildren(el("div", { class: "chead" }, S.v ? el("h2", null, T.votesTitle) : title(T.votesIn), toggle("votes")),
+    $("p-votes").replaceChildren(el("div", { class: "chead" }, S.v ? el("h2", null, T.votesTitle) : title(T.votesIn), buttons("votes", true)),
       el("div", { style: "margin-top:10px" }, typeTabs()),
-      ...places.flatMap((u, k) => [S.v ? el("h3", { class: "of" }, App.called(u)) : null, S.table.votes ? table(among.map(j => t.l[j]), lines(u), fmt) : plots[k]]).filter(Boolean),
+      sides(places.map((u, k) => [S.v ? el("h3", { class: "of" }, App.called(u)) : null, S.table.votes ? table(among.map(j => t.l[j]), lines(u), fmt) : plots[k]])),
       el("div", { class: "txt" }, ...[el("p", null, T.votesText[S.vote]),
         partyLink(at >= 0 ? among[at] : last),
         showMap(T.votesOnMap, "first_vote", at >= 0 ? among[at] : last),
         source("pct_cons", () => App.save(`votes_${S.vote}_${files()}`, places.flatMap(u => among.flatMap(j => App.BLOCS.map(m => App.number(m, u, j))))))].filter(Boolean)));
-    if (!S.table.votes) places.forEach((u, k) => App.lineChart(plots[k], { x: among.map(j => t.x[j]), labels: among.map(j => t.l[j]), lines: lines(u), suffix: "%", fmt, at, from, range, ticks: "each", height: S.v ? 210 : 240, endWidth: 148,
+    if (!S.table.votes) places.forEach((u, k) => App.lineChart(plots[k], { x: among.map(j => t.x[j]), labels: among.map(j => t.l[j]), lines: lines(u), suffix: "%", fmt, at, from, range, ticks: "each", height: tall("votes", S.v ? 210 : 240), big: S.large === "votes", endWidth: 148,
       label: T.votesLabel(App.called(u), App.TYPES[S.vote]),
       pick: k => { if (App.isVote(S.mm)) App.setPeriod(among[k]); } }));
   }
@@ -285,10 +296,10 @@
     const text = [T.winText[S.vote], race && places.some(district) ? race.text : null, ...new Set(places.flatMap(u => (tab ? among : [i]).map(j => moved(u, j)))), ...(tab ? none.map(u => race.none(district(u) === "36110")) : []),
       race && places.some(u => U[u].level === "province" && !district(u) && !none.includes(u)) ? race.count : null, T.winColors[S.vote], ...part];
     const rows = () => places.flatMap(u => among.flatMap(j => rowsOf(u, j)));
-    box.replaceChildren(el("div", { class: "chead" }, S.v ? el("h2", null, T.winTitle) : title(T.winIn), toggle("win")),
+    box.replaceChildren(el("div", { class: "chead" }, S.v ? el("h2", null, T.winTitle) : title(T.winIn), buttons("win", true)),
       el("div", { style: "margin-top:10px" }, typeTabs()),
-      ...(tab ? places.map(grid) : [el("div", { class: "tabs", role: "group", "aria-label": T.years }, among.map(j =>
-        el("button", { type: "button", "data-k": "y:" + j, "aria-pressed": String(j === i), onclick: () => App.setCard("win", j) }, App.short("pct_cons", j)))), ...places.flatMap(place)]),
+      ...(tab ? [sides(places.map(grid))] : [el("div", { class: "tabs", role: "group", "aria-label": T.years }, among.map(j =>
+        el("button", { type: "button", "data-k": "y:" + j, "aria-pressed": String(j === i), onclick: () => App.setCard("win", j) }, App.short("pct_cons", j)))), sides(places.map(place))]),
       el("div", { class: "txt" }, text.filter(Boolean).map(x => el("p", null, x)), partyLink(i), source("pct_cons", () => App.save(`first-and-second_${S.vote}_${files()}`, rows()))));
     if (keep) { const b = [...box.querySelectorAll("[data-k]")].find(x => x.dataset.k === keep); if (b) b.focus({ preventScroll: true }); }
   }
@@ -328,11 +339,11 @@
       c.map ? showMap(...c.map, i) : null,
       ...App.cuts(one, 0, tab ? end : i).map(x => el("p", null, x)), ...part.map(x => el("p", null, x)),
       source(one, () => App.save(`${c.file}_${files()}`, places.concat(S.v || S.u === "00" ? [] : "00").flatMap(u => t.k.flatMap((_, j) => c.of.concat(c.more).map(m => App.number(m, u, j))))))];
-    box.replaceChildren(...[el("div", { class: "chead" }, title(c.title), toggle(id)),
+    box.replaceChildren(...[el("div", { class: "chead" }, title(c.title), buttons(id, true)),
       tab ? null : el("div", { class: "tabs", style: "margin-top:10px", role: "group", "aria-label": c.tabs }, years.map(j =>
         el("button", { type: "button", "data-k": "y:" + j, "aria-pressed": String(j === i), onclick: () => App.setCard(id, j) }, t.l[j]))),
       tab || !other ? null : el("ul", { class: "keys" }, el("li", null, el("i", { class: "kbar" }), App.called(S.u)), el("li", null, el("i", { class: "kmark" + (S.v ? " v2" : "") }), App.called(other))),
-      ...(tab ? places.map(grid) : [el("div", { class: "rows" }, rows), more.length ? el("div", { class: "rows more" }, more) : null]),
+      ...(tab ? [sides(places.map(grid))] : [el("div", { class: "rows" }, rows), more.length ? el("div", { class: "rows more" }, more) : null]),
       el("div", { class: "txt" }, text.filter(Boolean))].filter(Boolean));
     if (keep) { const b = [...box.querySelectorAll("[data-k]")].find(x => x.dataset.k === keep); if (b) b.focus({ preventScroll: true }); }
   }
@@ -347,7 +358,7 @@
         el("span", null, q.label, el("small", null, i < 0 ? "" : q.t.l[i] + (App.flag(q.id, S.u, i) === 1 ? T.impreciseAfter : ""))), App.spark(q.id, S.u, among),
         el("span", { class: "v" }, App.fmt(q.id, v), i < 0 || S.u === "00" ? null : beside(App.compare(q.id, i))));
     });
-    $("p-browse").replaceChildren(el("div", { class: "chead" }, title(T.listFor[S.tab])),
+    $("p-browse").replaceChildren(el("div", { class: "chead" }, title(T.listFor[S.tab]), buttons("browse")),
       el("p", { class: "hint" }, T.browseHint(S.u === "00", S.v ? App.called(S.v) : null)),
       themes.length < 2 ? "" : el("div", { class: "tabs", role: "group", "aria-label": T.themes }, themes.map(t => el("button", { type: "button", "data-k": "t:" + t, "aria-pressed": String(t === S.theme), onclick: () => App.setTheme(t) }, t))),
       el("div", { class: "rows" }, rows));
@@ -376,18 +387,29 @@
       if (!box.hidden && (!was || !list || list.includes(k))) DRAW[k]();
     }
   }
-  let tab = S.tab;
+  const large = () => S.large === "ask" ? null : S.large;
+  let tab = S.tab, was = null;                                              /* the card that was large before */
+  /* after a card was enlarged or became small again */
+  function resize() {
+    const id = large() || was, back = was && !S.large; was = large();
+    if (back) $("panel").scrollTop = scrolled;
+    if (id && document.activeElement === document.body) { const b = $("p-" + id).querySelector(".enlarge"); if (b) b.focus({ preventScroll: true }); }
+  }
   App.on(what => {
     const moved = tab !== S.tab; tab = S.tab;
     if (["place", "second", "all"].includes(what)) { if (what !== "second") asking = false; head(); tabs(); draw(); if (what === "place") $("panel").scrollTop = 0; }
     else if (what === "tab" || moved) { tabs(); draw(); toTop(); }
-    else if (what === "measure") draw();
+    else if (what === "measure" || what === "wide") draw();
     else if (what === "period") draw(["chart", "browse", "age", "occ", "votes", "win"]);
     else if (what === "vote") draw(["chart", "browse", "votes", "win"]);
     else if (what === "theme") draw(["browse"]);
-    else if (what !== "wide") draw([what]);                                  /* the year of one card: win, age or occ */
+    else draw([what]);                                                      /* the year of one card: win, age or occ */
+    if (large() !== was) resize();
+    if (large() && !shown().includes(large())) App.wide(null);               /* an address that somebody changed by hand */
   });
-  head(); tabs(); draw();
-  let w = 0; new ResizeObserver(() => { const n = $("panel").clientWidth; if (n !== w) { w = n; draw(["chart", "votes"]); } }).observe($("panel"));
+  head(); tabs(); draw(); was = large();
+  if (was && !shown().includes(was)) App.wide(null);
+  /* the charts are as wide as the panel, and a large one is also as high as the window allows */
+  let size = ""; new ResizeObserver(() => { const n = $("panel").clientWidth + (large() ? " " + innerHeight : ""); if (n !== size) { size = n; draw(["chart", "votes"]); } }).observe($("panel"));
   if (document.fonts) document.fonts.ready.then(() => draw(["chart", "votes"]));
 })();

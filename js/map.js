@@ -98,8 +98,10 @@
   $("z-seoul").onclick = () => fly(fit(seoul));
 
   /* on a click in the panel or the search list, zoom in when the place is small on the screen */
+  let later = null;                                         /* a place that somebody chose while a card covered the map */
+  App.on(what => { if (what === "wide" && !S.large && later) { const u = later; later = null; App.reveal(u); } });
   App.reveal = u => {
-    const p = App.U[u];
+    const p = App.U[u]; if (S.large) { later = u; return; }
     if (p.level === "nation") return fly(full);
     if (p.level === "province") return fly(fit(provBox[u]));
     const b = box[u], s = (svg.getScreenCTM() || { a: .1 }).a;
@@ -207,11 +209,11 @@
   }));
 
   const view = l => {
-    App.wide(false); $("mapbox").hidden = l; $("legend").hidden = l; $("listbox").hidden = !l;
+    $("mapbox").hidden = l; $("legend").hidden = l; $("listbox").hidden = !l;
     $("view-map").setAttribute("aria-pressed", String(!l)); $("view-list").setAttribute("aria-pressed", String(l));
     if (l) list(); else set(v);
   };
-  $("view-map").onclick = () => view(false); $("view-list").onclick = () => view(true);
+  $("view-map").onclick = () => view(false); $("view-list").onclick = () => { App.wide(null); view(true); };      /* an enlarged answer has a button for the list, too */
 
   /* ---------- controls ---------- */
   const sel = $("measure"), yr = $("year"), ec = $("election"), from = $("from"), to = $("to");
@@ -268,7 +270,7 @@
       } else if (e.key === "Enter") go(on); else if (e.key === "Escape") { q.value = ""; open(false); }
     });
   };
-  App.finder($("q"), $("hits"), u => { view(false); App.setPlace(u); App.reveal(u); });
+  App.finder($("q"), $("hits"), u => { if (S.large === "ask") App.wide(null); view(false); App.setPlace(u); App.reveal(u); });
 
   /* ---------- keep in step ---------- */
   const mark = () => { ring("sel-out", S.u); ring("sel", S.u); ring("other-out", S.v); ring("other", S.v); };

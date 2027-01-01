@@ -44,9 +44,9 @@
   };
 
   /* o: {x, labels, lines: [{name, color, dash, width, y, hollow, dots, end}], suffix, fmt, at, from, range, pick(i), height, label}
-     at and from: the periods that the map shows, marked with a vertical line; range: [lowest, highest], to give two charts the same scale */
+     at and from: the periods that the map shows, marked with a vertical line; range: [lowest, highest], to give two charts the same scale; big: the large view, with larger letters */
   App.lineChart = (box, o) => {
-    const W = Math.max(280, box.clientWidth || 480), H = o.height || 220;
+    const W = Math.max(280, box.clientWidth || 480), H = o.height || 220, k = o.big ? 1.25 : 1;                                       /* k: the size of the letters, see .large .chart text in site.css */
     const ends = o.lines.some(l => l.end);
     const vals = o.lines.flatMap(l => l.y).filter(v => v != null);
     box.replaceChildren();
@@ -54,8 +54,8 @@
     let [lo, hi] = o.range || [Math.min(...vals), Math.max(...vals)];
     if (o.zero) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
     if (lo > 0 && lo < .35 * hi) lo = 0;
-    const sy = scaleY(lo, hi, 4), txt = sy.t.map(v => tick(v, sy.st, Math.max(Math.abs(sy.lo), Math.abs(sy.hi)), o.suffix));
-    const L = Math.max(...txt.map(s => s.length + .8 * (s.match(/[가-힣]/g) || []).length)) * 6.8 + 10, R = ends ? (o.endWidth || 130) : 12, T = 10, B = 24;
+    const sy = scaleY(lo, hi, o.big ? 6 : 4), txt = sy.t.map(v => tick(v, sy.st, Math.max(Math.abs(sy.lo), Math.abs(sy.hi)), o.suffix));
+    const L = Math.max(...txt.map(s => s.length + .8 * (s.match(/[가-힣]/g) || []).length)) * 6.8 * k + 10, R = ends ? (o.endWidth || 130) * k : 12, T = 10, B = 24 * k;
     const x0 = o.x[0], x1 = o.x[o.x.length - 1], single = x1 === x0;
     const X = v => L + 6 + (single ? .5 : (v - x0) / (x1 - x0)) * (W - L - R - 12);
     const Y = v => T + (sy.hi - v) / (sy.hi - sy.lo) * (H - T - B);
@@ -64,17 +64,17 @@
     sy.t.forEach((v, i) => {
       const zero = v === 0 && sy.lo < 0;
       svg.append(el("line", { class: zero ? "zero" : "grid", x1: L, x2: W - R, y1: Y(v), y2: Y(v) }),
-                 el("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end" }, txt[i]));
+                 el("text", { x: L - 6, y: Y(v) + 4 * k, "text-anchor": "end" }, txt[i]));
     });
     /* years on the horizontal axis, or the elections themselves */
     if (o.ticks === "each") {
       let right = -99;
       o.x.map((v, i) => i).reverse().forEach(i => {
-        const px = X(o.x[i]); if (Math.abs(right - px) < 34 && right !== -99) return; right = px;
+        const px = X(o.x[i]); if (Math.abs(right - px) < 34 * k && right !== -99) return; right = px;
         svg.append(el("text", { x: px, y: H - 5, "text-anchor": "middle" }, String(Math.floor(o.x[i] + .001))));
       });
     } else {
-      const span = x1 - x0, step = [1, 2, 5, 10].find(s => span / s * 38 < W - L - R) || 20;
+      const span = x1 - x0, step = [1, 2, 5, 10].find(s => span / s * 38 * k < W - L - R) || 20;
       for (let y = Math.ceil(x0 / step) * step; y <= x1 + .001; y += step)
         svg.append(el("text", { x: X(y), y: H - 5, "text-anchor": "middle" }, String(y)));
     }
@@ -87,26 +87,26 @@
     o.lines.slice().reverse().forEach(l => {
       runs(l.y).forEach(r => svg.append(el("path", {
         d: "M" + r.map(i => X(o.x[i]).toFixed(1) + " " + Y(l.y[i]).toFixed(1)).join("L") + (r.length === 1 ? "h.01" : ""),
-        fill: "none", stroke: l.color, "stroke-width": r.length === 1 ? 5 : l.width || 2, "stroke-dasharray": r.length === 1 ? null : l.dash,
+        fill: "none", stroke: l.color, "stroke-width": r.length === 1 ? 5 : (l.width || 2) * k, "stroke-dasharray": r.length === 1 ? null : l.dash,
         "stroke-linejoin": "round", "stroke-linecap": l.dash && r.length > 1 ? "butt" : "round" })));
     });
     o.lines.slice().reverse().forEach(l => l.y.forEach((v, i) => {
       if (v == null) return;
       const hollow = l.hollow && l.hollow(i), here = marked.includes(i) && !l.dash && l.main;
       if (!hollow && !l.dots && !here) return;
-      svg.append(el("circle", { cx: X(o.x[i]), cy: Y(v), r: here ? 4.5 : hollow ? 3 : 3.5, fill: hollow ? "#fff" : l.color, stroke: hollow ? l.color : "#fff", "stroke-width": hollow ? 1.5 : 2 }));
+      svg.append(el("circle", { cx: X(o.x[i]), cy: Y(v), r: (here ? 4.5 : hollow ? 3 : 3.5) * k, fill: hollow ? "#fff" : l.color, stroke: hollow ? l.color : "#fff", "stroke-width": hollow ? 1.5 : 2 }));
     }));
 
     /* names at the line ends, moved apart where they would overlap */
     if (ends) {
       const lab = o.lines.filter(l => l.end).map(l => { let i = l.y.length - 1; while (i >= 0 && l.y[i] == null) i--; return i < 0 ? null : { l, px: X(o.x[i]), py: Y(l.y[i]), y: Y(l.y[i]) }; })
         .filter(Boolean).sort((a, b) => a.py - b.py);
-      const gap = 16;
+      const gap = 16 * k;
       for (let n = 0; n < 60; n++) lab.forEach((b, i) => { const a = lab[i - 1]; if (a && b.y - a.y < gap) { const d = (gap - (b.y - a.y)) / 2; a.y -= d; b.y += d; } });
       const over = lab.length ? Math.max(0, lab[lab.length - 1].y - (H - B)) : 0; lab.forEach(b => { b.y -= over; });
       lab.forEach(b => svg.append(
         el("path", { d: `M${b.px + 6} ${b.py}L${W - R + 8} ${b.y}h6`, fill: "none", stroke: b.l.color, "stroke-width": 1, opacity: .7 }),
-        el("text", { class: "endlab", x: W - R + 18, y: b.y + 4 }, b.l.end)));
+        el("text", { class: "endlab", x: W - R + 18, y: b.y + 4 * k }, b.l.end)));
     }
 
     /* crosshair, tooltip, click and arrow keys */

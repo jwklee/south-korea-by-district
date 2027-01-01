@@ -214,7 +214,7 @@
   const P = x => el("p", null, x);
   const go = (text, act, on) => el("button", { type: "button", "aria-pressed": on ? "true" : null, onclick: act }, text);
   const chips = (label, list) => list.length ? el("div", { class: "chips" }, label ? el("span", null, label) : null, list) : null;
-  const wide = () => document.body.classList.contains("wide"), openPlace = u => { App.wide(false); App.setPlace(u); App.reveal(u); };
+  const wide = () => S.large === "ask", openPlace = u => { App.wide(null); App.setPlace(u); App.reveal(u); };
   /* a list of places with bars; a click opens the place. Long lists are folded, and in the large view they have two columns. */
   function bars(items, o) {
     const most = Math.max(...items.map(x => Math.abs(x.v)), 1e-9), box = el("div", { class: "rows" }); let open = false, was = null;
@@ -236,7 +236,7 @@
     if (!App.isCount(m) && !us.includes("00")) { const r = take("00") ? "00" : take("median") ? "median" : null; if (r) lines.push({ name: App.name(r), color: "#6b645f", width: 1.5, dash: "5 4", y: take(r) }); }
     const ok = lines.filter(l => l.y.some(v => v != null)); if (!ok.length || among.length < 2) return [];
     const plot = el("div", { class: "chart" });
-    draws.push(() => App.lineChart(plot, { x: among.map(j => t.x[j]), labels: among.map(j => t.l[j]), lines: ok, suffix: M[m].suffix, fmt: x => App.fmt(m, x), at: among.indexOf(i), from: from == null ? null : among.indexOf(from), zero: M[m].ramp === "diverge", ticks: vote || among.length <= 7 ? "each" : null, height: wide() ? 340 : 200,
+    draws.push(() => App.lineChart(plot, { x: among.map(j => t.x[j]), labels: among.map(j => t.l[j]), lines: ok, suffix: M[m].suffix, fmt: x => App.fmt(m, x), at: among.indexOf(i), from: from == null ? null : among.indexOf(from), zero: M[m].ramp === "diverge", ticks: vote || among.length <= 7 ? "each" : null, height: wide() ? 400 : 200, big: wide(),
       label: T.chartLabel(M[m].label, t.l[among[0]], t.l[last(among)], ok.map(l => l.name).join(", "), null) }));
     return [el("ul", { class: "keys" }, ok.map(l => el("li", null, App.key(l.color, l.dash), l.name))), plot];
   }
@@ -648,8 +648,8 @@
   }
 
   const input = el("input", { id: "ask-q", type: "text", placeholder: A.placeholder, autocomplete: "off", spellcheck: "false", maxlength: 200, enterkeyhint: "go" });
-  const empty = keep => { if (!keep) input.value = ""; before = shown = null; steps = []; draws = []; S.ask = ""; $("ask-answer").replaceChildren(); tools(false); App.wide(false); };
-  const large = el("button", { type: "button", id: "ask-wide", class: "link", onclick: () => { App.wide(!wide()); $("panel").scrollTop = 0; } }, A.enlarge);
+  const empty = keep => { if (!keep) input.value = ""; before = shown = null; steps = []; draws = []; S.ask = ""; $("ask-answer").replaceChildren(); tools(false); if (wide()) App.wide(null); };
+  const large = el("button", { type: "button", id: "ask-wide", class: "link", onclick: () => { App.wide(wide() ? null : "ask"); $("panel").scrollTop = 0; } }, A.enlarge);
   const copy = el("button", { type: "button", id: "ask-copy", class: "link", onclick: async () => {
     const url = App.link(); let ok = true; try { await navigator.clipboard.writeText(url); } catch (e) { ok = false; }
     if (!ok) { by.hidden = false; by.value = url; by.focus(); by.select(); return; }                                  /* a browser that does not let us copy: the visitor copies the link */
@@ -661,12 +661,12 @@
     el("div", { id: "ask-tools", hidden: true }, copy, large, by),
     el("div", { id: "ask-answer", "aria-live": "polite", hidden: true }), el("button", { type: "button", id: "ask-clear", class: "link fold", hidden: true, onclick: () => { act(() => empty()); input.focus(); } }, A.clear));
 
-  /* The large view ends when the visitor chooses something for the map, or with the key Esc. */
-  App.on(what => { if (what === "wide") large.textContent = wide() ? A.narrow : A.enlarge; else if (what === "all") follow(); else if (!asking) App.wide(false); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && wide() && !$("about").open && document.activeElement !== $("q")) App.wide(false); });
+  /* The large view of an answer ends when the visitor chooses something for the map. The key Esc ends every large view. */
+  App.on(what => { if (what === "wide") large.textContent = wide() ? A.narrow : A.enlarge; else if (what === "all") follow(); else if (!asking && wide()) App.wide(null); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && S.large && !$("about").open && !["q", "q2"].includes(document.activeElement.id)) App.wide(null); });
 
   /* on a phone, the panel is below the map, so the box goes above the map */
-  const phone = matchMedia("(max-width: 959px)"), move = () => { if (phone.matches) { App.wide(false); document.querySelector(".app").prepend(box); } else $("panel").prepend(box); };
+  const phone = matchMedia("(max-width: 959px)"), move = () => { if (phone.matches) { App.wide(null); document.querySelector(".app").prepend(box); } else $("panel").prepend(box); };
   move(); phone.addEventListener("change", move);
   let w = 0; new ResizeObserver(() => { if (box.clientWidth !== w) { w = box.clientWidth; if (shown) draws.forEach(f => f()); } }).observe(box);
   App.ask = { read, ask };                                      /* for tests */
