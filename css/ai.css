@@ -1,0 +1,27 @@
+/* The AI mode of the question box: the text of the AI and the cards with the analyses. It is loaded after the login (js/ai.js). The colors, letters and buttons come from site.css.
+   A card is as wide as the panel or as the enlarged view, so its parts follow the width of the card (@container), not of the window. */
+#ask .ai-wait { margin-top: 8px; color: var(--text-2); } #ask .ai-wait > p::after { content: "…"; } #ask .ai-steps { margin: 6px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+#ask .ai-text { margin-top: 8px; max-width: 760px; font-size: 15px; line-height: 1.65; } #ask .ai-text p { white-space: pre-line; } #ask .ai-text p + p { margin-top: 8px; } #ask .ai-note { margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+#ask .answer { container-type: inline-size; min-width: 0; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line-2); }
+#ask .answer .what { margin: 0; font: 400 18px/1.35 var(--head); letter-spacing: -.01em; } #ask .answer .sub { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+#ask .answer .lead { margin: 10px 0 14px; max-width: 760px; font-size: 14px; line-height: 1.6; } #ask .answer .lead p + p { margin-top: 4px; }
+#ask .answer .bar2 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; margin-bottom: 10px; } #ask .answer .tabs { margin: 0; }
+#ask .answer .find { width: 230px; height: 30px; padding: 2px 12px; border: 1px solid var(--line-2); border-radius: 9999px; background: var(--card); font-size: 13px; } #ask .answer .find::placeholder { color: var(--text-2); }
+#ask .answer .axis { font-size: 13px; line-height: 1.45; color: var(--text-2); } #ask .answer .axis.end { text-align: right; } #ask .answer .note { margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--text-2); }
+#ask .answer .keys { margin: 0 0 10px; } #ask .answer .keys svg { display: inline; width: 20px; } #ask .answer .keys .dot { margin: 0; } #ask .answer .sw { flex: none; width: 16px; height: 11px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.14); }
+#ask .answer .chart svg text.name { fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; } #ask .answer .chart svg text .dim { fill: var(--text-2); }
+#ask .answer .ai-map { height: min(620px, 72vh); margin: 4px 0 10px; } .ai-map .d { stroke: #fff; stroke-width: .6; vector-effect: non-scaling-stroke; cursor: pointer; } .ai-map .d.empty { stroke: var(--line-2); }
+.ai-map .p, .ai-map .sel, .ai-map .frame { fill: none; vector-effect: non-scaling-stroke; pointer-events: none; } .ai-map .p { stroke: #8d857f; stroke-width: .8; } .ai-map .sel { stroke: var(--ink); stroke-width: 2.2; } .ai-map .frame { stroke: var(--line-2); }
+#ask .answer .halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 36px; } #ask .answer h4 { margin: 0 0 4px; font-size: 15px; }
+#ask .answer .rank { display: grid; grid-template-columns: 30px minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.4; }
+#ask .rank .k { color: var(--text-2); font-variant-numeric: tabular-nums; } #ask .rank .v { min-width: 58px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; } #ask .rank small { display: block; color: var(--text-2); font-size: 12px; }
+#ask .rank .bar { position: relative; height: 12px; } #ask .rank .bar i { position: absolute; top: 0; height: 12px; min-width: 1px; border-radius: 0 4px 4px 0; } #ask .rank.neg .bar i { border-radius: 4px 0 0 4px; }
+#ask .answer section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); } #ask .answer .say { padding: 8px 14px; border-radius: 8px; background: #eef6fd; line-height: 1.55; } #ask .answer .say.care { background: #fdf4e0; }
+#ask .answer table { overflow-wrap: normal; } #ask .answer td { vertical-align: top; } #ask .answer td small { display: block; font-size: 12px; line-height: 1.45; color: var(--text-2); } #ask .answer .second th.n { white-space: normal; max-width: 190px; }
+#ask .answer .cautions ul, #ask .answer details ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.55; color: #44403c; } #ask .answer .cautions li + li, #ask .answer details li + li { margin-top: 4px; }
+#ask .answer > details { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--line); } #ask .answer pre { max-height: 360px; margin: 10px 0; padding: 14px 16px; overflow: auto; background: var(--canvas); border: 1px solid var(--line); border-radius: 8px; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+#ask .answer .save { margin-top: 10px; font-size: 13px; } #tip .r.two { grid-template-columns: auto 1fr; }
+@container (max-width: 560px) {
+  #ask .halves { grid-template-columns: minmax(0, 1fr); } #ask .answer .find { width: 100%; } #ask .answer th, #ask .answer td { padding: 5px 4px; font-size: 13px; } #ask .answer td.wrap { min-width: 96px; } #ask .answer .second td.n { white-space: normal; }
+}
+@media (max-width: 600px) { #ask .answer .find { font-size: 16px; } }      /* a phone zooms into a field with smaller letters */

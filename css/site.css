@@ -297,6 +297,9 @@ i[data-g] { flex: none; width: 10px; height: 10px; border-radius: 50%; backgroun
   #mapbox { flex: none; height: min(118vw, 74vh); }
   #listbox { max-height: 70vh; }
 }
+@media (min-width: 601px) and (max-width: 820px) {      /* three buttons next to the name: the search goes below */
+  .top:has(#ai-open:not([hidden])) { flex-wrap: wrap; gap: 10px 12px; } .top:has(#ai-open:not([hidden])) .name { flex: 1 1 0; } .top:has(#ai-open:not([hidden])) .search { order: 9; flex: 1 0 100%; width: auto; margin: 0; }
+}
 @media (max-width: 600px) {
   .top { flex-wrap: wrap; padding: 12px 16px; gap: 10px; }
   .top .pill { margin-left: auto; }
@@ -305,7 +308,9 @@ i[data-g] { flex: none; width: 10px; height: 10px; border-radius: 50%; backgroun
   .all thead { display: none; } .all tr, .all td { display: block; } .all tr { padding: 10px 0; border-bottom: 1px solid var(--line); } .all tr:last-child { border-bottom: 0; }
   .group .all td { width: auto; padding: 0; border: 0; } .runs { margin-top: 4px; }
   .doc .brand { flex: 1 0 100%; } .doc .top .pill { margin-left: 0; }
-  body:not(.doc) .name { flex: 1 1 60%; min-width: 0; } #lang { order: 2; } .top .search { order: 3; flex: 1 1 160px; width: auto; margin: 0; } #about-open { order: 4; margin: 0; } .maptitle { flex-wrap: wrap; }
+  body:not(.doc) .name { flex: 1 1 60%; min-width: 0; } #lang { order: 2; } .top .search { order: 3; flex: 1 1 160px; width: auto; margin: 0; } #about-open { order: 5; margin: 0; } .maptitle { flex-wrap: wrap; }
+  /* with the button of the AI mode: the search has its own line, and the two buttons share the next one */
+  #ai-open { order: 4; margin: 0; } .top:has(#ai-open:not([hidden])) .search { flex-basis: 100%; } .top:has(#ai-open:not([hidden])) :is(#ai-open, #about-open) { flex: 1 1 0; }
   .search input, #ask-q { font-size: 16px; } #ask { padding: 14px; }
   .controls { gap: 10px 12px; } .grow, .time.pair { flex-basis: 100%; } .time { flex: 1 1 160px; min-width: 160px; }
   .mapcard, .panel > .card { padding: 14px; } .topics { gap: 4px 16px; } .topics .rest { display: none; }
@@ -330,3 +335,8 @@ i[data-g] { flex: none; width: 10px; height: 10px; border-radius: 50%; backgroun
 @media (prefers-reduced-motion: no-preference) {
   .tile, .pill, .tabs button, .zoom button { transition: border-color .12s, background-color .12s; }
 }
+
+/* the login of the AI mode (js/ai.js); the button is hidden where no server is set */
+#ai-open.on { border-color: var(--blue-edge); background: #eef6fd; } #ai-dialog { width: min(520px, calc(100vw - 32px)); } #ai-dialog p { margin-top: 10px; line-height: 1.6; } #ai-dialog .ai-close { float: right; }
+#ai-dialog .ai-login { float: none; margin-top: 18px; } .ai-login label { font-weight: 500; } .ai-login .line { display: flex; gap: 8px; margin-top: 6px; } .ai-login input { flex: 1; min-width: 0; height: 40px; padding: 4px 16px; border: 1px solid var(--line-2); border-radius: 9999px; font-size: 16px; } .ai-login .pill { height: 40px; }
+.pill.dark { background: var(--soot); border-color: var(--soot); color: #fff; } .pill.dark:hover { background: #3f3a37; } #ai-dialog .ai-message { color: #9a3412; } #ai-dialog .ai-message:empty { display: none; } #ai-dialog > div > .pill { margin-top: 14px; }

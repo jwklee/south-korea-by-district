@@ -1,5 +1,5 @@
 /* The question box at the top of the panel. A visitor types a question, and we answer it from the numbers of the site.
-   No question leaves the browser, and no AI is involved: read() finds the words that we know (ask_words.js), decide() picks the kind
+   No question leaves the browser, and no AI is involved (the AI mode, for visitors with an access key, is in ai.js): read() finds the words that we know (ask_words.js), decide() picks the kind
    of answer, and the functions below look up the numbers in data/ and write them with the texts of text_en.js or text_ko.js.
    Every answer has a title that says how we understood the question, and it names the words that we did not understand. */
 (function () {
@@ -648,15 +648,16 @@
   }
 
   const input = el("input", { id: "ask-q", type: "text", placeholder: A.placeholder, autocomplete: "off", spellcheck: "false", maxlength: 200, enterkeyhint: "go" });
-  const empty = keep => { if (!keep) input.value = ""; before = shown = null; steps = []; draws = []; S.ask = ""; $("ask-answer").replaceChildren(); tools(false); if (wide()) App.wide(null); };
+  const reset = () => { before = shown = null; steps = []; draws = []; S.ask = ""; $("ask-answer").replaceChildren(); };
+  const empty = keep => { if (!keep) input.value = ""; reset(); if (App.ai) App.ai.clear(); tools(false); if (wide()) App.wide(null); };
   const large = el("button", { type: "button", id: "ask-wide", class: "link", onclick: () => { App.wide(wide() ? null : "ask"); $("panel").scrollTop = 0; } }, A.enlarge);
   const copy = el("button", { type: "button", id: "ask-copy", class: "link", onclick: async () => {
     const url = App.link(); let ok = true; try { await navigator.clipboard.writeText(url); } catch (e) { ok = false; }
     if (!ok) { by.hidden = false; by.value = url; by.focus(); by.select(); return; }                                  /* a browser that does not let us copy: the visitor copies the link */
     copy.textContent = A.copied; setTimeout(() => { copy.textContent = A.copy; }, 2000); } }, A.copy);
   const by = el("input", { type: "text", id: "ask-link", readonly: true, hidden: true, "aria-label": A.linkLabel });
-  const tools = on => { $("ask-answer").hidden = $("ask-tools").hidden = $("ask-clear").hidden = !on; $("ask-more").hidden = on; by.hidden = true; copy.textContent = A.copy; };
-  box.append(el("form", { onsubmit: e => { e.preventDefault(); ask(input.value); } }, el("label", { for: "ask-q" }, A.title), el("div", { class: "line" }, input, el("button", { type: "submit", class: "pill" }, A.go))),
+  const tools = on => { $("ask-answer").hidden = $("ask-tools").hidden = $("ask-clear").hidden = !on; $("ask-more").hidden = on; by.hidden = true; copy.textContent = A.copy; copy.hidden = false; };
+  box.append(el("form", { onsubmit: e => { e.preventDefault(); if (App.ai && App.ai.on()) App.ai.ask(input.value); else ask(input.value); } }, el("label", { for: "ask-q" }, A.title), el("div", { class: "line" }, input, el("button", { type: "submit", class: "pill" }, A.go))),
     el("div", { id: "ask-more" }, chips(A.more, A.examples.map(x => go(x, () => { input.value = x; ask(x); }))), el("p", { class: "txt" }, A.hint)),
     el("div", { id: "ask-tools", hidden: true }, copy, large, by),
     el("div", { id: "ask-answer", "aria-live": "polite", hidden: true }), el("button", { type: "button", id: "ask-clear", class: "link fold", hidden: true, onclick: () => { act(() => empty()); input.focus(); } }, A.clear));
@@ -670,5 +671,10 @@
   move(); phone.addEventListener("change", move);
   let w = 0; new ResizeObserver(() => { if (box.clientWidth !== w) { w = box.clientWidth; if (shown) draws.forEach(f => f()); } }).observe(box);
   App.ask = { read, ask };                                      /* for tests */
+  /* for the AI mode (ai.js): it writes its own title and hint into the box, and puts its answers in the place of ours. Such an answer has no link, because the AI writes a new one each time. */
+  const title = box.querySelector("label"), hint = box.querySelector("#ask-more .txt"), more = box.querySelector("#ask-more .chips");
+  App.askBox = { node: box, input, clear: () => act(() => empty()),
+    show: nodes => { act(reset); $("ask-answer").replaceChildren(...nodes); tools(true); copy.hidden = true; $("panel").scrollTop = 0; },
+    mode: o => { title.textContent = o ? o.title : A.title; hint.textContent = o ? o.hint : A.hint; input.placeholder = o ? o.placeholder : A.placeholder; input.maxLength = o ? 500 : 200; more.hidden = !!o; } };
   follow();
 })();

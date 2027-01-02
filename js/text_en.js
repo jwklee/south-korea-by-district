@@ -128,6 +128,18 @@
     upIn: n => "up in " + n + " of 229 districts",
     browseHint: (nation, second) => "The latest number of each measure" + (nation ? "" : " and, for comparison, that of " + (second || "the whole country or of the middle district")) + ". Click a measure to see how it changed.",
 
+    /* ---------- the AI mode of the question box (ai.js) ---------- */
+    ai: {
+      open: "AI analysis", on: "AI is on", login: "Log in", logout: "Log out", close: "Close", key: "Access key", title: "AI analysis",
+      about: "With an access key, you can ask questions in your own words in the box “Ask a question”. At the moment, only people who got a key from us can use this mode. The AI chooses an analysis, the website calculates it with its own numbers, and the AI explains the result. It does not search other sources. The AI is Claude Sonnet 5.6 from Anthropic.",
+      privacy: "In this mode, your question goes to our server and to Anthropic, the company that runs the AI. Please do not type personal information.",
+      ask: "Ask the AI", placeholder: "Type any question about the districts", hint: "The AI uses only the numbers on this site. Your question is sent to an AI service, and the answer can be wrong, so please check it. You can ask in English or in Korean.",
+      left: (n, of, until) => `You can ask ${n} more ${n === 1 ? "question" : "questions"} today, of ${of} a day.${until ? ` The key works until ${until}.` : ""}`,
+      thinking: "The AI is working on your question.", note: model => `The AI${model ? ` (${model})` : ""} wrote this text. The website calculated the analyses below.`, noteText: model => `The AI${model ? ` (${model})` : ""} wrote this text.`,
+      errors: { key: "This key does not work. Please check it and try again.", ended: "This key has ended.", limit: "You have used all questions for today. You can ask again tomorrow.", none: "The AI is not connected yet.", server: "The server does not answer. Please try again later.",
+        ai: "The AI could not answer. Please try again.", setup: "The connection to the AI does not work: the API key or the account of the server needs a check.", busy: "The AI cannot be reached at the moment. Please try again in a minute.", refused: "The AI did not answer this question. Please ask it in another way.", full: "The AI mode has used its budget for this month.", rounds: "This question needs too many steps. Please ask for less at once.", long: "The question is too long.", request: "The question could not be sent. Please try again.", stopped: "The answer took too long. Please try again." }
+    },
+
     /* ---------- the question box (ask.js): what it understands is in ask_words.js ---------- */
     ask: {
       title: "Ask a question", go: "Ask", clear: "Clear", placeholder: "Type a question about a place, an election or a topic", more: "Try one of these:",

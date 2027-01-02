@@ -24,6 +24,7 @@
            role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list">
     <ul id="hits" class="hits" role="listbox" aria-label="Places" hidden></ul>
   </div>
+  <button id="ai-open" class="pill" type="button">AI analysis</button>
   <button id="about-open" class="pill" type="button">About</button>
   <a id="lang" class="pill" href="ko/index.html" lang="ko" hreflang="ko">한국어</a>
 </header>
@@ -103,7 +104,8 @@
   <p>Click a district on the map, or search for it by its Korean or English name. You then see its numbers next to the map, or below the map on a phone. Until you choose a district, you see the numbers for the whole country. Click a number to see how it changed over the years. The tabs below the name of the place sort the numbers: a summary, elections, work and pay, people and homes, and all measures.</p>
   <p>Use the menu above the map to choose a measure. A measure is one kind of number, such as turnout or the unemployment rate. Then choose a year with the slider, or, for votes, an election from the second menu. The address in your browser changes as you click, so you can copy it to share what you see.</p>
   <p>To see where a number rose and where it fell, click “Change” above the map and choose two years. To compare a place with a second one, click “Compare with another place” below its name. In the tab “Elections”, the part “Who came first and second” has the two parties or candidates with the most votes in each election, the winner of every constituency in the National Assembly elections, and the mayors and county heads (시장·군수·구청장) elected since 2010. In the menu, you also find two maps of the group that came first in each district: the party group with the most votes, and the most common occupation group.</p>
-  <p>You can also type a question into the box “Ask a question”, in English or in Korean. The site looks for places, years, elections and measures in your question, and answers with a number, a chart or a ranking. It uses only the numbers on this site and no artificial intelligence (AI), and it does not send your question anywhere. The title of an answer says what you see, and a yellow line lists the words that the site did not understand, so please check that the answer fits your question. The site cannot say why something happened, and it does not answer questions that link two measures.</p>
+  <p>You can also type a question into the box “Ask a question”, in English or in Korean. The site looks for places, years, elections and measures in your question, and answers with a number, a chart or a ranking. Unless you log in to the AI mode (see below), it uses only the numbers on this site and no artificial intelligence (AI), and it does not send your question anywhere. The title of an answer says what you see, and a yellow line lists the words that the site did not understand, so please check that the answer fits your question. The site cannot say why something happened, and it does not answer questions that link two measures.</p>
+  <p>People with an access key can log in with the button “AI analysis” at the top. An AI then answers the questions in the same box, also questions that link two measures. The AI is Claude Sonnet 5.6 from Anthropic. It chooses the analyses and explains them, and the website calculates them with the numbers on this site. In this mode, your question goes to our server and to Anthropic. Our server does not store it. The explanations can be wrong, so please compare them with the charts and tables below them.</p>
   <p>To share an answer, click “Copy link” above it. Whoever opens the link sees your question and the same answer. On a computer screen, you can click “Enlarge” to see the answer across the page, and “Back to the map” to return.</p>
   <p>On a computer screen, each chart, table and list next to the map has a button with two arrows. Click it to see that part across the page, with larger text. You can still search for another place there or compare two places, and you can copy the address in your browser to share what you see. To return, click “Back to the map” or press the key Esc.</p>
   <p>Under the map and under each chart, you can download the numbers as a table (CSV) and open it in Excel or in a statistics program.</p>
@@ -158,5 +160,6 @@
 <script src="js/panel.js"></script>
 <script src="js/ask_words.js"></script>
 <script src="js/ask.js"></script>
+<script src="js/ai.js"></script>
 </body>
 </html>
